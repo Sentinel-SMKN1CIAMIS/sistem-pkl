@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Models\Absensi;
+use App\Models\HariLiburNasional;
 use App\Models\Jurnal;
 use App\Models\Kompetensi;
 use App\Models\Siswa;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -50,12 +52,12 @@ class SmartAttendanceService
         $now = $now ? $now->copy() : Carbon::now();
         $todayStr = $now->toDateString();
 
-        // Check if weekend (unless forced)
-        if (!$force && $now->isWeekend()) {
-            return [
-                'status' => 'skipped',
-                'message' => 'Hari ini adalah akhir pekan (Sabtu/Minggu), absensi otomatis dilewati.',
-            ];
+        // If today is a holiday (Sabtu/Minggu, routine off-day, or national holiday), auto-mark as libur instead of hadir
+        if (!$force) {
+            $holidayReason = $this->resolveHolidayReason($siswa, $now);
+            if ($holidayReason !== null) {
+                return $this->recordAutoHoliday($siswa, $now, $holidayReason);
+            }
         }
 
         // Check if attendance already exists today
@@ -112,11 +114,11 @@ class SmartAttendanceService
         $now = $now ? $now->copy() : Carbon::now();
         $todayStr = $now->toDateString();
 
-        if (!$force && $now->isWeekend()) {
-            return [
-                'status' => 'skipped',
-                'message' => 'Hari ini adalah akhir pekan (Sabtu/Minggu), absensi pulang dilewati.',
-            ];
+        if (!$force) {
+            $holidayReason = $this->resolveHolidayReason($siswa, $now);
+            if ($holidayReason !== null) {
+                return $this->recordAutoHoliday($siswa, $now, $holidayReason);
+            }
         }
 
         $absensi = Absensi::where('siswa_id', $siswa->id)
@@ -169,17 +171,17 @@ class SmartAttendanceService
     /**
      * Automatically evaluate current time and run clock-in or clock-out.
      *
-     * @return array{status: string, message: string}
+     * @return array{status: string, message: string, data?: mixed}
      */
     public function processAuto(Siswa $siswa, ?Carbon $now = null, bool $force = false): array
     {
         $now = $now ? $now->copy() : Carbon::now();
 
-        if (!$force && $now->isWeekend()) {
-            return [
-                'status' => 'skipped',
-                'message' => 'Hari ini akhir pekan (Sabtu/Minggu).',
-            ];
+        if (!$force) {
+            $holidayReason = $this->resolveHolidayReason($siswa, $now);
+            if ($holidayReason !== null) {
+                return $this->recordAutoHoliday($siswa, $now, $holidayReason);
+            }
         }
 
         $currentTime = $now->format('H:i');
@@ -198,6 +200,75 @@ class SmartAttendanceService
             'status' => 'skipped',
             'message' => "Waktu saat ini ({$currentTime}) di luar rentang jadwal masuk (07:45-09:30) maupun pulang (16:45-18:30).",
         ];
+    }
+
+    /**
+     * Determine whether the given date is a holiday for this student (Sabtu/Minggu, routine off-day, or National Holiday).
+     */
+    public function resolveHolidayReason(Siswa $siswa, Carbon $date): ?string
+    {
+        try {
+            if (class_exists(HariLiburNasional::class)) {
+                $nationalHoliday = HariLiburNasional::findByDate($date);
+                if ($nationalHoliday) {
+                    return 'Libur Nasional: ' . $nationalHoliday->nama;
+                }
+            }
+        } catch (Throwable $e) {
+            // Ignore if table not yet migrated
+        }
+
+        if ($date->isWeekend()) {
+            $dayName = $date->isSaturday() ? 'Sabtu' : 'Minggu';
+
+            return "Libur rutin akhir pekan ({$dayName})";
+        }
+
+        if ($siswa->isRoutineDayOff($date)) {
+            return 'Libur rutin DUDI (' . $date->copy()->locale('id')->dayName . ')';
+        }
+
+        return null;
+    }
+
+    /**
+     * Record an approved 'libur' entry in absensis if no attendance exists yet for that holiday date.
+     *
+     * @return array{status: string, message: string, data?: mixed}
+     */
+    protected function recordAutoHoliday(Siswa $siswa, Carbon $date, string $reason): array
+    {
+        $dateStr = $date->toDateString();
+
+        return Cache::lock("smart_attendance_holiday_{$siswa->id}_{$dateStr}", 10)->block(3, function () use ($siswa, $dateStr, $reason) {
+            $existing = Absensi::where('siswa_id', $siswa->id)
+                ->whereDate('tanggal', $dateStr)
+                ->first();
+
+            if ($existing) {
+                return [
+                    'status' => 'skipped',
+                    'message' => "Hari ini libur ({$reason}), dan absensi sudah tercatat dengan status: {$existing->status}.",
+                    'data' => $existing,
+                ];
+            }
+
+            $absensi = Absensi::create([
+                'siswa_id' => $siswa->id,
+                'tanggal' => $dateStr,
+                'status' => 'libur',
+                'approval_status' => 'approved',
+                'alasan' => $reason,
+            ]);
+
+            Log::info("Smart Attendance: Auto-Libur recorded for NIS {$siswa->nis} on {$dateStr} ({$reason})");
+
+            return [
+                'status' => 'success',
+                'message' => "Hari ini adalah {$reason}. Absensi otomatis dicatat sebagai Libur untuk NIS {$siswa->nis}.",
+                'data' => $absensi,
+            ];
+        });
     }
 
     /**
