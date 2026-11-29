@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Siswa\JurnalAiAssistantController;
 use App\Models\Absensi;
 use App\Models\Dudi;
+use App\Models\HariLiburNasional;
 use App\Models\Jurnal;
 use App\Models\Kompetensi;
 use App\Models\KonsentrasiKeahlian;
@@ -158,25 +159,73 @@ class SmartAttendanceTest extends TestCase
         Storage::disk('public')->assertExists($absensi->ttd_siswa_path);
     }
 
-    public function test_clock_in_skips_on_weekend_unless_forced(): void
+    public function test_weekend_automatically_marks_approved_libur_and_skips_attendance_unless_forced(): void
     {
         $service = app(SmartAttendanceService::class);
         $sundayMorning = Carbon::parse('2026-11-22 08:00:00'); // Sunday
+        $saturdayAfternoon = Carbon::parse('2026-11-28 17:00:00'); // Saturday
 
-        $result = $service->clockIn($this->targetSiswa, $sundayMorning, force: false);
-        $this->assertEquals('skipped', $result['status']);
-        $this->assertDatabaseMissing('absensis', [
-            'siswa_id' => $this->targetSiswa->id,
-            'tanggal' => '2026-11-22',
-        ]);
-
-        // When forced, it succeeds
-        $resultForced = $service->clockIn($this->targetSiswa, $sundayMorning, force: true);
-        $this->assertEquals('success', $resultForced['status']);
+        // Sunday morning via processAuto -> creates ONE approved 'libur' record, zero journals
+        $result = $service->processAuto($this->targetSiswa, $sundayMorning, force: false);
+        $this->assertEquals('success', $result['status']);
         $this->assertDatabaseHas('absensis', [
             'siswa_id' => $this->targetSiswa->id,
             'tanggal' => '2026-11-22',
+            'status' => 'libur',
+            'approval_status' => 'approved',
+            'waktu_datang' => null,
+            'waktu_pulang' => null,
         ]);
+        $this->assertSame(0, Jurnal::where('siswa_id', $this->targetSiswa->id)->count());
+
+        // Subsequent cron run on the same Sunday skips cleanly without duplicating
+        $secondRun = $service->clockIn($this->targetSiswa, $sundayMorning->copy()->addMinutes(15), force: false);
+        $this->assertEquals('skipped', $secondRun['status']);
+        $this->assertSame(1, Absensi::where('siswa_id', $this->targetSiswa->id)->whereDate('tanggal', '2026-11-22')->count());
+
+        // Saturday via clockOut -> also marks 'libur', does not clock out or generate AI journal
+        $satResult = $service->clockOut($this->targetSiswa, $saturdayAfternoon, withAutoJournal: true, force: false);
+        $this->assertEquals('success', $satResult['status']);
+        $this->assertDatabaseHas('absensis', [
+            'siswa_id' => $this->targetSiswa->id,
+            'tanggal' => '2026-11-28',
+            'status' => 'libur',
+            'approval_status' => 'approved',
+        ]);
+        $this->assertSame(0, Jurnal::where('siswa_id', $this->targetSiswa->id)->count());
+
+        // When forced on an unrecorded weekend date, explicit manual clockIn still works
+        $otherSunday = Carbon::parse('2026-11-29 08:00:00');
+        $resultForced = $service->clockIn($this->targetSiswa, $otherSunday, force: true);
+        $this->assertEquals('success', $resultForced['status']);
+        $this->assertDatabaseHas('absensis', [
+            'siswa_id' => $this->targetSiswa->id,
+            'tanggal' => '2026-11-29',
+            'status' => 'hadir',
+        ]);
+    }
+
+    public function test_national_holiday_on_weekday_automatically_marks_approved_libur(): void
+    {
+        $holidayDate = Carbon::parse('2026-11-25 08:00:00'); // Wednesday
+        HariLiburNasional::create([
+            'tanggal' => '2026-11-25',
+            'nama' => 'Hari Guru Nasional',
+            'keterangan' => 'Libur nasional',
+        ]);
+
+        $service = app(SmartAttendanceService::class);
+        $result = $service->processAuto($this->targetSiswa, $holidayDate, force: false);
+
+        $this->assertEquals('success', $result['status']);
+        $this->assertDatabaseHas('absensis', [
+            'siswa_id' => $this->targetSiswa->id,
+            'tanggal' => '2026-11-25',
+            'status' => 'libur',
+            'approval_status' => 'approved',
+            'alasan' => 'Libur Nasional: Hari Guru Nasional',
+        ]);
+        $this->assertSame(0, Jurnal::where('siswa_id', $this->targetSiswa->id)->count());
     }
 
     public function test_clock_out_updates_time_and_creates_ai_journal(): void
