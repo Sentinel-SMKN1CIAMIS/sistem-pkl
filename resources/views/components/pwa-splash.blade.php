@@ -1,6 +1,5 @@
-{{-- Custom PWA / App Launch Splash Screen: 4-Tile Physical Puzzle Snap + Impact Ring + Shine Sweep + Curtain Lift --}}
+{{-- Custom PWA / App Launch Splash Screen (Opsi B): Seamless Assembled Logo -> Shine & Brand -> 4-Corner Split + Door Open Reveal --}}
 @php
-    // Gunakan icon 192x192 (32KB) agar decode instan (<30ms)
     $splashLogo = file_exists(public_path('icons/icon-192x192.png'))
         ? asset('icons/icon-192x192.png')
         : (!empty($appLogoActive) ? $appLogoActive : asset('logo.png'));
@@ -17,112 +16,133 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background-color: #ffffff;
-            transition: transform 0.46s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.36s ease;
-            will-change: transform, opacity;
+            pointer-events: all;
             user-select: none;
             -webkit-user-select: none;
             overflow: hidden;
         }
-        html.dark #mas-pkl-splash {
-            background-color: #0f172a;
-        }
         #mas-pkl-splash.splash-hide {
             display: none !important;
         }
-        #mas-pkl-splash.splash-exit {
-            transform: translateY(-100%);
-            opacity: 0.98;
+        #mas-pkl-splash.splash-open {
             pointer-events: none;
+        }
+
+        /* 2 Seamless Split-Curtain Doors (Left & Right) */
+        .splash-door {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 50.5%;
+            background-color: #ffffff;
+            transition: transform 0.56s cubic-bezier(0.76, 0, 0.24, 1);
+            will-change: transform;
+        }
+        html.dark .splash-door {
+            background-color: #0f172a;
+        }
+        .splash-door-left {
+            left: 0;
+            border-right: 1px solid transparent;
+        }
+        .splash-door-right {
+            right: 0;
+            border-left: 1px solid transparent;
+        }
+        #mas-pkl-splash.splash-open .splash-door-left {
+            transform: translate3d(-102%, 0, 0);
+            border-right-color: rgba(37, 99, 235, 0.25);
+        }
+        #mas-pkl-splash.splash-open .splash-door-right {
+            transform: translate3d(102%, 0, 0);
+            border-left-color: rgba(37, 99, 235, 0.25);
+        }
+
+        /* Center Content Layer */
+        .splash-center {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
 
         .splash-stage {
             position: relative;
-            width: 120px;
-            height: 120px;
+            width: 128px;
+            height: 128px;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: visible;
         }
 
-        /* Solid blue impact ring when the 4 puzzle tiles lock */
+        /* Solid blue pulse ring */
         .splash-ring {
             position: absolute;
-            inset: -6px;
+            inset: -4px;
             border-radius: 32px;
             border: 3px solid #2563eb;
             opacity: 0;
-            transform: scale(0.84);
+            transform: scale(0.9);
             pointer-events: none;
         }
-        #mas-pkl-splash.splash-play .splash-ring {
-            animation: splashRingPop 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.74s both;
+        #mas-pkl-splash.splash-intro .splash-ring {
+            animation: splashRingOut 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* 2x2 Grid of 4 Physical Puzzle Tiles (each 60x60 = 120x120 assembled) */
+        /* 2x2 Assembled Logo Grid (Starts 100% UTUH matching OS splash!) */
         .splash-puzzle {
             position: relative;
-            width: 120px;
-            height: 120px;
+            width: 128px;
+            height: 128px;
             display: grid;
-            grid-template-columns: 60px 60px;
-            grid-template-rows: 60px 60px;
+            grid-template-columns: 64px 64px;
+            grid-template-rows: 64px 64px;
             gap: 0;
             overflow: visible;
         }
-        #mas-pkl-splash.splash-play .splash-puzzle {
-            animation: splashLockPulse 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.72s both;
-        }
 
         .splash-piece {
-            width: 60px;
-            height: 60px;
+            width: 64px;
+            height: 64px;
             background-image: url('{{ $splashLogo }}');
-            background-size: 120px 120px;
+            background-size: 128px 128px;
             background-repeat: no-repeat;
-            will-change: transform, opacity;
-            transition: transform 0.72s cubic-bezier(0.22, 1.24, 0.36, 1), opacity 0.28s ease;
-        }
-        .splash-piece-tl {
-            background-position: 0px 0px;
-            border-top-left-radius: 24px;
-            transform: translate3d(-110px, -110px, 0) rotate(-28deg) scale(0.7);
-            opacity: 0.9;
-        }
-        .splash-piece-tr {
-            background-position: -60px 0px;
-            border-top-right-radius: 24px;
-            transform: translate3d(110px, -110px, 0) rotate(28deg) scale(0.7);
-            opacity: 0.9;
-            transition-delay: 0.05s;
-        }
-        .splash-piece-bl {
-            background-position: 0px -60px;
-            border-bottom-left-radius: 24px;
-            transform: translate3d(-110px, 110px, 0) rotate(28deg) scale(0.7);
-            opacity: 0.9;
-            transition-delay: 0.09s;
-        }
-        .splash-piece-br {
-            background-position: -60px -60px;
-            border-bottom-right-radius: 24px;
-            transform: translate3d(110px, 110px, 0) rotate(-28deg) scale(0.7);
-            opacity: 0.9;
-            transition-delay: 0.13s;
-        }
-
-        /* Target assembled state via CSS transition (works reliably on every mobile WebView) */
-        #mas-pkl-splash.splash-play .splash-piece {
-            transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
             opacity: 1;
+            transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+            will-change: transform, opacity;
+            transition: transform 0.54s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.42s ease;
+        }
+        .splash-piece-tl { background-position: 0px 0px; border-top-left-radius: 26px; }
+        .splash-piece-tr { background-position: -64px 0px; border-top-right-radius: 26px; }
+        .splash-piece-bl { background-position: 0px -64px; border-bottom-left-radius: 26px; }
+        .splash-piece-br { background-position: -64px -64px; border-bottom-right-radius: 26px; }
+
+        /* Split Open outward to 4 corners! */
+        #mas-pkl-splash.splash-open .splash-piece-tl {
+            transform: translate3d(-115px, -115px, 0) rotate(-20deg) scale(0.72);
+            opacity: 0;
+        }
+        #mas-pkl-splash.splash-open .splash-piece-tr {
+            transform: translate3d(115px, -115px, 0) rotate(20deg) scale(0.72);
+            opacity: 0;
+        }
+        #mas-pkl-splash.splash-open .splash-piece-bl {
+            transform: translate3d(-115px, 115px, 0) rotate(20deg) scale(0.72);
+            opacity: 0;
+        }
+        #mas-pkl-splash.splash-open .splash-piece-br {
+            transform: translate3d(115px, 115px, 0) rotate(-20deg) scale(0.72);
+            opacity: 0;
         }
 
-        /* Crisp diagonal shine sweep inside its own clipped mask */
+        /* Crisp diagonal shine sweep on assembled logo */
         .splash-shine-mask {
             position: absolute;
             inset: 0;
-            border-radius: 24px;
+            border-radius: 26px;
             overflow: hidden;
             pointer-events: none;
         }
@@ -136,21 +156,25 @@
             transform: skewX(-24deg);
             opacity: 0;
         }
-        #mas-pkl-splash.splash-play .splash-shine {
-            animation: splashShineSweep 0.44s ease-out 0.80s both;
+        #mas-pkl-splash.splash-intro .splash-shine {
+            animation: splashShineSweep 0.42s ease-out 0.04s both;
         }
 
         /* Brand Wordmark */
         .splash-brand {
-            margin-top: 24px;
+            margin-top: 22px;
             text-align: center;
             opacity: 0;
-            transform: translateY(14px);
-            transition: transform 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.72s, opacity 0.4s ease 0.72s;
+            transform: translateY(10px);
+            transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
         }
-        #mas-pkl-splash.splash-play .splash-brand {
+        #mas-pkl-splash.splash-intro .splash-brand {
             opacity: 1;
             transform: translateY(0);
+        }
+        #mas-pkl-splash.splash-open .splash-brand {
+            opacity: 0;
+            transform: translateY(16px) scale(0.94);
         }
         .splash-title {
             font-family: 'Outfit', system-ui, -apple-system, sans-serif;
@@ -170,9 +194,9 @@
             background-color: #2563eb;
             margin: 8px auto 7px auto;
             transform: scaleX(0);
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.84s;
+            transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
         }
-        #mas-pkl-splash.splash-play .splash-bar {
+        #mas-pkl-splash.splash-intro .splash-bar {
             transform: scaleX(1);
         }
         .splash-sub {
@@ -187,14 +211,9 @@
             color: #94a3b8;
         }
 
-        @keyframes splashLockPulse {
-            0%   { transform: scale(1); }
-            45%  { transform: scale(1.08); }
-            100% { transform: scale(1); }
-        }
-        @keyframes splashRingPop {
-            0%   { opacity: 0.85; transform: scale(0.86); }
-            100% { opacity: 0; transform: scale(1.72); }
+        @keyframes splashRingOut {
+            0%   { opacity: 0.8; transform: scale(0.92); }
+            100% { opacity: 0; transform: scale(1.65); }
         }
         @keyframes splashShineSweep {
             0%   { left: -140%; opacity: 0.95; }
@@ -202,23 +221,28 @@
         }
     </style>
 
-    <div class="splash-stage">
-        <div class="splash-ring"></div>
-        <div class="splash-puzzle">
-            <div class="splash-piece splash-piece-tl"></div>
-            <div class="splash-piece splash-piece-tr"></div>
-            <div class="splash-piece splash-piece-bl"></div>
-            <div class="splash-piece splash-piece-br"></div>
-            <div class="splash-shine-mask">
-                <div class="splash-shine"></div>
+    <div class="splash-door splash-door-left"></div>
+    <div class="splash-door splash-door-right"></div>
+
+    <div class="splash-center">
+        <div class="splash-stage">
+            <div class="splash-ring"></div>
+            <div class="splash-puzzle">
+                <div class="splash-piece splash-piece-tl"></div>
+                <div class="splash-piece splash-piece-tr"></div>
+                <div class="splash-piece splash-piece-bl"></div>
+                <div class="splash-piece splash-piece-br"></div>
+                <div class="splash-shine-mask">
+                    <div class="splash-shine"></div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="splash-brand">
-        <div class="splash-title">{{ $splashAppName }}</div>
-        <div class="splash-bar"></div>
-        <div class="splash-sub">SMK Negeri 1 Ciamis</div>
+        <div class="splash-brand">
+            <div class="splash-title">{{ $splashAppName }}</div>
+            <div class="splash-bar"></div>
+            <div class="splash-sub">SMK Negeri 1 Ciamis</div>
+        </div>
     </div>
 </div>
 
@@ -240,51 +264,46 @@
     sessionStorage.setItem(SPLASH_KEY, '1');
 
     let started = false;
-    function startAnimation() {
+    function runReveal() {
         if (started) return;
         started = true;
 
-        // Paksa layout reflow agar browser pasti menggambar posisi awal 4 keping di 4 sudut dulu
         void splash.offsetWidth;
 
-        // Tunggu 2 frame + jeda singkat setelah halaman benar-benar tampil (setelah splash OS Android hilang)
+        // Fase 1: Logo utuh nyambung dari OS -> kilau + ring biru + nama MAS-PKL (0.55s)
         requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-                setTimeout(function () {
-                    splash.classList.add('splash-play');
+            splash.classList.add('splash-intro');
 
-                    setTimeout(function () {
-                        splash.classList.add('splash-exit');
-                        setTimeout(function () {
-                            if (splash.parentNode) {
-                                splash.remove();
-                            }
-                        }, 500);
-                    }, 1520);
-                }, 120);
-            });
+            // Fase 2: Logo membelah 4 ke sudut + layar membelah 2 kiri-kanan membuka aplikasi!
+            setTimeout(function () {
+                splash.classList.add('splash-open');
+
+                setTimeout(function () {
+                    if (splash.parentNode) {
+                        splash.remove();
+                    }
+                }, 600);
+            }, 560);
         });
     }
 
-    // Tunggu window 'load' selesai dulu (karena splash statis OS Android baru hilang setelah halaman load!)
-    function onPageLoaded() {
+    function onReady() {
         const preloader = new Image();
         preloader.src = @json($splashLogo);
         if (typeof preloader.decode === 'function') {
-            preloader.decode().then(startAnimation).catch(startAnimation);
+            preloader.decode().then(runReveal).catch(runReveal);
         } else {
-            preloader.onload = startAnimation;
-            preloader.onerror = startAnimation;
+            preloader.onload = runReveal;
+            preloader.onerror = runReveal;
         }
-        setTimeout(startAnimation, 300);
+        setTimeout(runReveal, 250);
     }
 
     if (document.readyState === 'complete') {
-        onPageLoaded();
+        onReady();
     } else {
-        window.addEventListener('load', onPageLoaded, { once: true });
-        // Safety fallback jika ada aset eksternal yang lambat
-        setTimeout(onPageLoaded, 2500);
+        window.addEventListener('load', onReady, { once: true });
+        setTimeout(onReady, 2200);
     }
 })();
 </script>
