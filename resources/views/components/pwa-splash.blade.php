@@ -1,6 +1,9 @@
-{{-- Custom PWA / App Launch Splash Screen: 4-Tile Puzzle Snap + Impact Ripple + Shine Sweep + Curtain Lift --}}
+{{-- Custom PWA / App Launch Splash Screen: 4-Tile Physical Puzzle Snap + Impact Ring + Shine Sweep + Curtain Lift --}}
 @php
-    $splashLogo = !empty($appLogoActive) ? $appLogoActive : asset('logo.png');
+    // Gunakan icon 192x192 (32KB) agar decode instan (<30ms) — hindari logo.png (1MB) yang bikin animasi telat muncul
+    $splashLogo = file_exists(public_path('icons/icon-192x192.png'))
+        ? asset('icons/icon-192x192.png')
+        : (!empty($appLogoActive) ? $appLogoActive : asset('logo.png'));
     $splashAppName = $appName ?? config('app.name', 'MAS-PKL');
 @endphp
 
@@ -15,7 +18,7 @@
             align-items: center;
             justify-content: center;
             background-color: #ffffff;
-            transition: transform 0.45s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.38s ease;
+            transition: transform 0.44s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.36s ease;
             will-change: transform, opacity;
             user-select: none;
             -webkit-user-select: none;
@@ -43,80 +46,83 @@
             overflow: visible;
         }
 
-        /* Impact Ring when the 4 tiles snap together */
+        /* Solid blue impact ring when the 4 puzzle tiles lock */
         .splash-ring {
             position: absolute;
-            inset: 0;
-            border-radius: 28px;
+            inset: -4px;
+            border-radius: 30px;
             border: 3px solid #2563eb;
             opacity: 0;
-            transform: scale(0.82);
+            transform: scale(0.84);
             pointer-events: none;
         }
         #mas-pkl-splash.splash-play .splash-ring {
-            animation: splashRingPop 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.72s both;
+            animation: splashRingPop 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0.68s both;
         }
 
-        /* Logo Assembly Wrapper — MUST be overflow: visible so 4 corner tiles fly in visibly! */
-        .splash-logo-wrap {
+        /* 2x2 Grid of 4 Physical Puzzle Tiles (each 56x56 = 112x112 assembled) */
+        .splash-puzzle {
             position: relative;
-            width: 108px;
-            height: 108px;
+            width: 112px;
+            height: 112px;
+            display: grid;
+            grid-template-columns: 56px 56px;
+            grid-template-rows: 56px 56px;
+            gap: 0;
             overflow: visible;
         }
-        #mas-pkl-splash.splash-play .splash-logo-wrap {
-            animation: splashLockPulse 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.70s both;
+        #mas-pkl-splash.splash-play .splash-puzzle {
+            animation: splashLockPulse 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) 0.66s both;
         }
 
-        /* 4 Quadrant Logo Tiles starting clearly separated in 4 corners */
-        .splash-tile {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
+        .splash-piece {
+            width: 56px;
+            height: 56px;
+            background-image: url('{{ $splashLogo }}');
+            background-size: 112px 112px;
+            background-repeat: no-repeat;
             opacity: 0;
             will-change: transform, opacity;
         }
-        .splash-tile-tl {
-            clip-path: inset(0 50% 50% 0);
-            -webkit-clip-path: inset(0 50% 50% 0);
-            transform: translate3d(-78px, -78px, 0) rotate(-22deg) scale(0.68);
+        .splash-piece-tl {
+            background-position: 0px 0px;
+            border-top-left-radius: 22px;
+            transform: translate3d(-96px, -96px, 0) rotate(-26deg) scale(0.65);
         }
-        .splash-tile-tr {
-            clip-path: inset(0 0 50% 50%);
-            -webkit-clip-path: inset(0 0 50% 50%);
-            transform: translate3d(78px, -78px, 0) rotate(22deg) scale(0.68);
+        .splash-piece-tr {
+            background-position: -56px 0px;
+            border-top-right-radius: 22px;
+            transform: translate3d(96px, -96px, 0) rotate(26deg) scale(0.65);
         }
-        .splash-tile-bl {
-            clip-path: inset(50% 50% 0 0);
-            -webkit-clip-path: inset(50% 50% 0 0);
-            transform: translate3d(-78px, 78px, 0) rotate(22deg) scale(0.68);
+        .splash-piece-bl {
+            background-position: 0px -56px;
+            border-bottom-left-radius: 22px;
+            transform: translate3d(-96px, 96px, 0) rotate(26deg) scale(0.65);
         }
-        .splash-tile-br {
-            clip-path: inset(50% 0 0 50%);
-            -webkit-clip-path: inset(50% 0 0 50%);
-            transform: translate3d(78px, 78px, 0) rotate(-22deg) scale(0.68);
-        }
-
-        #mas-pkl-splash.splash-play .splash-tile-tl {
-            animation: splashTileSnapTL 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.05s both;
-        }
-        #mas-pkl-splash.splash-play .splash-tile-tr {
-            animation: splashTileSnapTR 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.10s both;
-        }
-        #mas-pkl-splash.splash-play .splash-tile-bl {
-            animation: splashTileSnapBL 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.14s both;
-        }
-        #mas-pkl-splash.splash-play .splash-tile-br {
-            animation: splashTileSnapBR 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.18s both;
+        .splash-piece-br {
+            background-position: -56px -56px;
+            border-bottom-right-radius: 22px;
+            transform: translate3d(96px, 96px, 0) rotate(-26deg) scale(0.65);
         }
 
-        /* Separate clipped container strictly for the diagonal shine sweep */
+        #mas-pkl-splash.splash-play .splash-piece-tl {
+            animation: splashPieceTL 0.66s cubic-bezier(0.22, 1.22, 0.36, 1) 0.02s both;
+        }
+        #mas-pkl-splash.splash-play .splash-piece-tr {
+            animation: splashPieceTR 0.66s cubic-bezier(0.22, 1.22, 0.36, 1) 0.07s both;
+        }
+        #mas-pkl-splash.splash-play .splash-piece-bl {
+            animation: splashPieceBL 0.66s cubic-bezier(0.22, 1.22, 0.36, 1) 0.11s both;
+        }
+        #mas-pkl-splash.splash-play .splash-piece-br {
+            animation: splashPieceBR 0.66s cubic-bezier(0.22, 1.22, 0.36, 1) 0.15s both;
+        }
+
+        /* Crisp diagonal shine sweep inside its own clipped mask */
         .splash-shine-mask {
             position: absolute;
             inset: 0;
-            border-radius: 24px;
+            border-radius: 22px;
             overflow: hidden;
             pointer-events: none;
         }
@@ -126,12 +132,12 @@
             left: -140%;
             width: 65%;
             height: 140%;
-            background: rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.65);
             transform: skewX(-24deg);
             opacity: 0;
         }
         #mas-pkl-splash.splash-play .splash-shine {
-            animation: splashShineSweep 0.44s ease-out 0.78s both;
+            animation: splashShineSweep 0.42s ease-out 0.74s both;
         }
 
         /* Brand Wordmark */
@@ -142,7 +148,7 @@
             transform: translateY(14px);
         }
         #mas-pkl-splash.splash-play .splash-brand {
-            animation: splashBrandUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.72s both;
+            animation: splashBrandUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.68s both;
         }
         .splash-title {
             font-family: 'Outfit', system-ui, -apple-system, sans-serif;
@@ -164,7 +170,7 @@
             transform: scaleX(0);
         }
         #mas-pkl-splash.splash-play .splash-bar {
-            animation: splashBarExpand 0.40s cubic-bezier(0.16, 1, 0.3, 1) 0.82s both;
+            animation: splashBarExpand 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.78s both;
         }
         .splash-sub {
             font-family: 'Outfit', system-ui, -apple-system, sans-serif;
@@ -178,37 +184,37 @@
             color: #94a3b8;
         }
 
-        @keyframes splashTileSnapTL {
-            0% { opacity: 0; transform: translate3d(-78px, -78px, 0) rotate(-22deg) scale(0.68); }
-            25% { opacity: 1; }
+        @keyframes splashPieceTL {
+            0%   { opacity: 0; transform: translate3d(-96px, -96px, 0) rotate(-26deg) scale(0.65); }
+            20%  { opacity: 1; }
             100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
         }
-        @keyframes splashTileSnapTR {
-            0% { opacity: 0; transform: translate3d(78px, -78px, 0) rotate(22deg) scale(0.68); }
-            25% { opacity: 1; }
+        @keyframes splashPieceTR {
+            0%   { opacity: 0; transform: translate3d(96px, -96px, 0) rotate(26deg) scale(0.65); }
+            20%  { opacity: 1; }
             100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
         }
-        @keyframes splashTileSnapBL {
-            0% { opacity: 0; transform: translate3d(-78px, 78px, 0) rotate(22deg) scale(0.68); }
-            25% { opacity: 1; }
+        @keyframes splashPieceBL {
+            0%   { opacity: 0; transform: translate3d(-96px, 96px, 0) rotate(26deg) scale(0.65); }
+            20%  { opacity: 1; }
             100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
         }
-        @keyframes splashTileSnapBR {
-            0% { opacity: 0; transform: translate3d(78px, 78px, 0) rotate(-22deg) scale(0.68); }
-            25% { opacity: 1; }
+        @keyframes splashPieceBR {
+            0%   { opacity: 0; transform: translate3d(96px, 96px, 0) rotate(-26deg) scale(0.65); }
+            20%  { opacity: 1; }
             100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
         }
         @keyframes splashLockPulse {
-            0% { transform: scale(1); }
-            45% { transform: scale(1.07); }
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.07); }
             100% { transform: scale(1); }
         }
         @keyframes splashRingPop {
-            0% { opacity: 0.78; transform: scale(0.86); }
+            0%   { opacity: 0.8; transform: scale(0.86); }
             100% { opacity: 0; transform: scale(1.68); }
         }
         @keyframes splashShineSweep {
-            0% { left: -140%; opacity: 0.95; }
+            0%   { left: -140%; opacity: 0.95; }
             100% { left: 165%; opacity: 0; }
         }
         @keyframes splashBrandUp {
@@ -219,7 +225,7 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .splash-tile {
+            .splash-piece {
                 animation: none !important;
                 opacity: 1 !important;
                 transform: none !important;
@@ -241,11 +247,11 @@
 
     <div class="splash-stage">
         <div class="splash-ring"></div>
-        <div class="splash-logo-wrap">
-            <img src="{{ $splashLogo }}" alt="{{ $splashAppName }}" class="splash-tile splash-tile-tl" id="splash-logo-probe">
-            <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-tr">
-            <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-bl">
-            <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-br">
+        <div class="splash-puzzle">
+            <div class="splash-piece splash-piece-tl"></div>
+            <div class="splash-piece splash-piece-tr"></div>
+            <div class="splash-piece splash-piece-bl"></div>
+            <div class="splash-piece splash-piece-br"></div>
             <div class="splash-shine-mask">
                 <div class="splash-shine"></div>
             </div>
@@ -281,13 +287,12 @@
         if (started) return;
         started = true;
 
-        // Tunggu 2 animation frame agar posisi awal 4 sudut benar-benar ter-paint dulu sebelum meluncur
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
                 splash.classList.add('splash-play');
 
                 const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                const holdDuration = prefersReduced ? 320 : 1480;
+                const holdDuration = prefersReduced ? 320 : 1420;
 
                 setTimeout(function () {
                     splash.classList.add('splash-exit');
@@ -295,22 +300,21 @@
                         if (splash.parentNode) {
                             splash.remove();
                         }
-                    }, 480);
+                    }, 460);
                 }, holdDuration);
             });
         });
     }
 
-    const probe = document.getElementById('splash-logo-probe');
-    if (probe && probe.complete && probe.naturalWidth > 0) {
-        setTimeout(startAnimation, 80);
-    } else if (probe) {
-        probe.addEventListener('load', () => setTimeout(startAnimation, 60), { once: true });
-        probe.addEventListener('error', startAnimation, { once: true });
-        // Fallback safety timer jika gambar lambat
-        setTimeout(startAnimation, 450);
+    // Pastikan icon 32KB benar-benar sudah ter-decode di GPU sebelum 4 keping puzzle mulai terbang
+    const preloader = new Image();
+    preloader.src = @json($splashLogo);
+    if (typeof preloader.decode === 'function') {
+        preloader.decode().then(startAnimation).catch(startAnimation);
     } else {
-        startAnimation();
+        preloader.onload = startAnimation;
+        preloader.onerror = startAnimation;
     }
+    setTimeout(startAnimation, 350);
 })();
 </script>

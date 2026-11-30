@@ -1,8 +1,8 @@
-const CACHE_NAME = 'mas-pkl-v3';
+const CACHE_NAME = 'mas-pkl-v4';
 const urlsToCache = [
   '/',
   '/manifest.json',
-  '/logo.png',
+  '/icons/icon-192x192.png',
   '/icons/badge-96x96.png'
 ];
 

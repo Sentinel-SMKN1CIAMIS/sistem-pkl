@@ -2,7 +2,7 @@
   "name": "MAS-PKL SMKN 1 Ciamis",
   "short_name": "MAS-PKL",
   "description": "Sistem Informasi Manajemen & Absensi Praktik Kerja Lapangan SMKN 1 Ciamis",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#2563eb",
