@@ -252,8 +252,8 @@
                                 <form action="{{ route('pembimbing_sekolah.jurnal.approve', $item) }}" method="POST">
                                     @csrf
                                     <button type="submit" 
-                                            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all border bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white">
-                                        <i data-lucide="check" class="w-4 h-4"></i> ACC
+                                            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all border bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-600 hover:text-white dark:hover:bg-emerald-600 dark:hover:text-white cursor-pointer">
+                                        <i data-lucide="check" class="w-4 h-4"></i> SETUJUI
                                     </button>
                                 </form>
                                 <button type="button" @click="rejectModalOpen = true"
