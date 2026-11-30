@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="id" translate="no">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="google" content="notranslate">
 
     <title>@yield('title', 'MAS-PKL - Manajemen & Absensi Sistem PKL SMKN 1 Ciamis')</title>
     <meta name="description" content="MAS-PKL (Manajemen & Absensi Sistem Praktik Kerja Lapangan) SMKN 1 Ciamis. Sistem informasi pengelolaan kegiatan PKL, presensi siswa, jurnal harian, dan monitoring pembimbing.">
@@ -76,6 +77,7 @@
     </script>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 antialiased min-h-screen flex flex-col items-center justify-center relative overflow-hidden" x-data="{}">
+    <x-pwa-splash />
     
     <!-- Theme Toggle -->
     <div class="absolute top-6 right-6 z-50">

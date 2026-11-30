@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="id" translate="no">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="google" content="notranslate">
 
     <title>@yield('title', 'Dashboard') - MAS-PKL SMKN 1 Ciamis</title>
     <meta name="robots" content="noindex, nofollow">
@@ -139,6 +140,7 @@
     </script>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-200 antialiased h-dvh overflow-hidden" x-data>
+    <x-pwa-splash />
     <div class="flex h-full w-full overflow-hidden">
 
     <!-- Sidebar (Desktop Only) -->
