@@ -15,10 +15,11 @@
             align-items: center;
             justify-content: center;
             background-color: #ffffff;
-            transition: transform 0.42s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.36s ease;
+            transition: transform 0.45s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.38s ease;
             will-change: transform, opacity;
             user-select: none;
             -webkit-user-select: none;
+            overflow: hidden;
         }
         html.dark #mas-pkl-splash {
             background-color: #0f172a;
@@ -39,6 +40,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: visible;
         }
 
         /* Impact Ring when the 4 tiles snap together */
@@ -46,24 +48,27 @@
             position: absolute;
             inset: 0;
             border-radius: 28px;
-            border: 2.5px solid #2563eb;
+            border: 3px solid #2563eb;
             opacity: 0;
             transform: scale(0.82);
-            animation: splashRingPop 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.50s forwards;
             pointer-events: none;
         }
-
-        /* Logo Assembly Wrapper (micro impact bounce + shine clip) */
-        .splash-logo-wrap {
-            position: relative;
-            width: 104px;
-            height: 104px;
-            border-radius: 24px;
-            overflow: hidden;
-            animation: splashLockPulse 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) 0.50s forwards;
+        #mas-pkl-splash.splash-play .splash-ring {
+            animation: splashRingPop 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.72s both;
         }
 
-        /* 4 Quadrant Logo Tiles */
+        /* Logo Assembly Wrapper — MUST be overflow: visible so 4 corner tiles fly in visibly! */
+        .splash-logo-wrap {
+            position: relative;
+            width: 108px;
+            height: 108px;
+            overflow: visible;
+        }
+        #mas-pkl-splash.splash-play .splash-logo-wrap {
+            animation: splashLockPulse 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0.70s both;
+        }
+
+        /* 4 Quadrant Logo Tiles starting clearly separated in 4 corners */
         .splash-tile {
             position: absolute;
             inset: 0;
@@ -75,45 +80,69 @@
         }
         .splash-tile-tl {
             clip-path: inset(0 50% 50% 0);
-            transform: translate3d(-44px, -44px, 0) rotate(-14deg) scale(0.74);
-            animation: splashTileSnap 0.54s cubic-bezier(0.22, 1.28, 0.36, 1) 0.04s forwards;
+            -webkit-clip-path: inset(0 50% 50% 0);
+            transform: translate3d(-78px, -78px, 0) rotate(-22deg) scale(0.68);
         }
         .splash-tile-tr {
             clip-path: inset(0 0 50% 50%);
-            transform: translate3d(44px, -44px, 0) rotate(14deg) scale(0.74);
-            animation: splashTileSnap 0.54s cubic-bezier(0.22, 1.28, 0.36, 1) 0.08s forwards;
+            -webkit-clip-path: inset(0 0 50% 50%);
+            transform: translate3d(78px, -78px, 0) rotate(22deg) scale(0.68);
         }
         .splash-tile-bl {
             clip-path: inset(50% 50% 0 0);
-            transform: translate3d(-44px, 44px, 0) rotate(14deg) scale(0.74);
-            animation: splashTileSnap 0.54s cubic-bezier(0.22, 1.28, 0.36, 1) 0.11s forwards;
+            -webkit-clip-path: inset(50% 50% 0 0);
+            transform: translate3d(-78px, 78px, 0) rotate(22deg) scale(0.68);
         }
         .splash-tile-br {
             clip-path: inset(50% 0 0 50%);
-            transform: translate3d(44px, 44px, 0) rotate(-14deg) scale(0.74);
-            animation: splashTileSnap 0.54s cubic-bezier(0.22, 1.28, 0.36, 1) 0.14s forwards;
+            -webkit-clip-path: inset(50% 0 0 50%);
+            transform: translate3d(78px, 78px, 0) rotate(-22deg) scale(0.68);
         }
 
-        /* Crisp diagonal light sweep across the assembled logo */
+        #mas-pkl-splash.splash-play .splash-tile-tl {
+            animation: splashTileSnapTL 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.05s both;
+        }
+        #mas-pkl-splash.splash-play .splash-tile-tr {
+            animation: splashTileSnapTR 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.10s both;
+        }
+        #mas-pkl-splash.splash-play .splash-tile-bl {
+            animation: splashTileSnapBL 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.14s both;
+        }
+        #mas-pkl-splash.splash-play .splash-tile-br {
+            animation: splashTileSnapBR 0.68s cubic-bezier(0.22, 1.24, 0.36, 1) 0.18s both;
+        }
+
+        /* Separate clipped container strictly for the diagonal shine sweep */
+        .splash-shine-mask {
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            overflow: hidden;
+            pointer-events: none;
+        }
         .splash-shine {
             position: absolute;
             top: -20%;
-            left: -130%;
+            left: -140%;
             width: 65%;
             height: 140%;
-            background: rgba(255, 255, 255, 0.55);
+            background: rgba(255, 255, 255, 0.6);
             transform: skewX(-24deg);
-            animation: splashShineSweep 0.42s ease-out 0.56s forwards;
-            pointer-events: none;
+            opacity: 0;
+        }
+        #mas-pkl-splash.splash-play .splash-shine {
+            animation: splashShineSweep 0.44s ease-out 0.78s both;
         }
 
         /* Brand Wordmark */
         .splash-brand {
-            margin-top: 20px;
+            margin-top: 22px;
             text-align: center;
             opacity: 0;
-            transform: translateY(12px);
-            animation: splashBrandUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.52s forwards;
+            transform: translateY(14px);
+        }
+        #mas-pkl-splash.splash-play .splash-brand {
+            animation: splashBrandUp 0.44s cubic-bezier(0.16, 1, 0.3, 1) 0.72s both;
         }
         .splash-title {
             font-family: 'Outfit', system-ui, -apple-system, sans-serif;
@@ -127,13 +156,15 @@
             color: #f8fafc;
         }
         .splash-bar {
-            width: 44px;
+            width: 46px;
             height: 3px;
             border-radius: 999px;
             background-color: #2563eb;
             margin: 8px auto 7px auto;
             transform: scaleX(0);
-            animation: splashBarExpand 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.62s forwards;
+        }
+        #mas-pkl-splash.splash-play .splash-bar {
+            animation: splashBarExpand 0.40s cubic-bezier(0.16, 1, 0.3, 1) 0.82s both;
         }
         .splash-sub {
             font-family: 'Outfit', system-ui, -apple-system, sans-serif;
@@ -147,47 +178,44 @@
             color: #94a3b8;
         }
 
-        @keyframes splashTileSnap {
-            0% {
-                opacity: 0;
-            }
-            35% {
-                opacity: 1;
-            }
-            100% {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-            }
+        @keyframes splashTileSnapTL {
+            0% { opacity: 0; transform: translate3d(-78px, -78px, 0) rotate(-22deg) scale(0.68); }
+            25% { opacity: 1; }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+        }
+        @keyframes splashTileSnapTR {
+            0% { opacity: 0; transform: translate3d(78px, -78px, 0) rotate(22deg) scale(0.68); }
+            25% { opacity: 1; }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+        }
+        @keyframes splashTileSnapBL {
+            0% { opacity: 0; transform: translate3d(-78px, 78px, 0) rotate(22deg) scale(0.68); }
+            25% { opacity: 1; }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+        }
+        @keyframes splashTileSnapBR {
+            0% { opacity: 0; transform: translate3d(78px, 78px, 0) rotate(-22deg) scale(0.68); }
+            25% { opacity: 1; }
+            100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
         }
         @keyframes splashLockPulse {
             0% { transform: scale(1); }
-            45% { transform: scale(1.06); }
+            45% { transform: scale(1.07); }
             100% { transform: scale(1); }
         }
         @keyframes splashRingPop {
-            0% {
-                opacity: 0.7;
-                transform: scale(0.88);
-            }
-            100% {
-                opacity: 0;
-                transform: scale(1.62);
-            }
+            0% { opacity: 0.78; transform: scale(0.86); }
+            100% { opacity: 0; transform: scale(1.68); }
         }
         @keyframes splashShineSweep {
-            0% { left: -130%; opacity: 0.9; }
-            100% { left: 160%; opacity: 0; }
+            0% { left: -140%; opacity: 0.95; }
+            100% { left: 165%; opacity: 0; }
         }
         @keyframes splashBrandUp {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            to { opacity: 1; transform: translateY(0); }
         }
         @keyframes splashBarExpand {
-            to {
-                transform: scaleX(1);
-            }
+            to { transform: scaleX(1); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -196,7 +224,7 @@
                 opacity: 1 !important;
                 transform: none !important;
             }
-            .splash-ring, .splash-shine {
+            .splash-ring, .splash-shine-mask {
                 display: none !important;
             }
             .splash-brand {
@@ -214,11 +242,13 @@
     <div class="splash-stage">
         <div class="splash-ring"></div>
         <div class="splash-logo-wrap">
-            <img src="{{ $splashLogo }}" alt="{{ $splashAppName }}" class="splash-tile splash-tile-tl">
+            <img src="{{ $splashLogo }}" alt="{{ $splashAppName }}" class="splash-tile splash-tile-tl" id="splash-logo-probe">
             <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-tr">
             <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-bl">
             <img src="{{ $splashLogo }}" alt="" class="splash-tile splash-tile-br">
-            <div class="splash-shine"></div>
+            <div class="splash-shine-mask">
+                <div class="splash-shine"></div>
+            </div>
         </div>
     </div>
 
@@ -238,7 +268,6 @@
     const params = new URLSearchParams(window.location.search);
     const forceReplay = params.get('replay_splash') === '1';
 
-    // Jalankan hanya 1x per sesi buka app/tab (kecuali diminta replay_splash=1)
     if (!forceReplay && sessionStorage.getItem(SPLASH_KEY) === '1') {
         splash.classList.add('splash-hide');
         splash.remove();
@@ -247,16 +276,41 @@
 
     sessionStorage.setItem(SPLASH_KEY, '1');
 
-    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const holdDuration = prefersReduced ? 300 : 1120;
+    let started = false;
+    function startAnimation() {
+        if (started) return;
+        started = true;
 
-    setTimeout(function () {
-        splash.classList.add('splash-exit');
-        setTimeout(function () {
-            if (splash.parentNode) {
-                splash.remove();
-            }
-        }, 440);
-    }, holdDuration);
+        // Tunggu 2 animation frame agar posisi awal 4 sudut benar-benar ter-paint dulu sebelum meluncur
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                splash.classList.add('splash-play');
+
+                const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const holdDuration = prefersReduced ? 320 : 1480;
+
+                setTimeout(function () {
+                    splash.classList.add('splash-exit');
+                    setTimeout(function () {
+                        if (splash.parentNode) {
+                            splash.remove();
+                        }
+                    }, 480);
+                }, holdDuration);
+            });
+        });
+    }
+
+    const probe = document.getElementById('splash-logo-probe');
+    if (probe && probe.complete && probe.naturalWidth > 0) {
+        setTimeout(startAnimation, 80);
+    } else if (probe) {
+        probe.addEventListener('load', () => setTimeout(startAnimation, 60), { once: true });
+        probe.addEventListener('error', startAnimation, { once: true });
+        // Fallback safety timer jika gambar lambat
+        setTimeout(startAnimation, 450);
+    } else {
+        startAnimation();
+    }
 })();
 </script>
