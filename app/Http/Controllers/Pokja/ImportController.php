@@ -63,7 +63,7 @@ class ImportController extends Controller
         if ($type === 'pembimbing_dudi') {
             // Row 2 is the example row, but uses formulas for username, email, password
             $sheet->setCellValue('A2', 'Eko Prasetyo');
-            $sheet->setCellValue('B2', '=IF(A2="","",LOWER(SUBSTITUTE(A2," ","")))');
+            $sheet->setCellValue('B2', '=IF(A2="","",LOWER(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A2," ",""),".",""),",","")))');
             $sheet->setCellValue('C2', '=IF(B2="","",B2&"@dudi.pkl.id")');
             $sheet->setCellValue('D2', '=IF(A2="","","pembimbing123")');
             $sheet->setCellValue('E2', 'Senior Developer');
@@ -72,7 +72,7 @@ class ImportController extends Controller
 
             // Populate formulas for rows 3 to 200
             for ($row = 3; $row <= 200; $row++) {
-                $sheet->setCellValue('B' . $row, '=IF(A' . $row . '="","",LOWER(SUBSTITUTE(A' . $row . '," ","")))');
+                $sheet->setCellValue('B' . $row, '=IF(A' . $row . '="","",LOWER(SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(A' . $row . '," ",""),".",""),",","")))');
                 $sheet->setCellValue('C' . $row, '=IF(B' . $row . '="","",B' . $row . '&"@dudi.pkl.id")');
                 $sheet->setCellValue('D' . $row, '=IF(A' . $row . '="","","pembimbing123")');
             }
@@ -157,7 +157,7 @@ class ImportController extends Controller
     /**
      * Parse Excel (.xlsx, .xls) and CSV (.csv, .txt) files flexibly.
      */
-    private function parseExcel($file)
+    private function parseExcel($file, string $type = 'default')
     {
         try {
             $ext = strtolower($file->getClientOriginalExtension());
@@ -191,17 +191,35 @@ class ImportController extends Controller
 
             if (!$headerRow) return [];
 
-            // Normalize header names
+            // Normalize header names scoped to the import type
             $headers = [];
             foreach ($headerRow as $idx => $h) {
                 $clean = strtolower(trim((string) $h));
                 $clean = str_replace([' ', '-', '.'], '_', $clean);
-                if (in_array($clean, ['nama', 'nama_siswa', 'student_name'])) $clean = 'nama_lengkap';
-                if (in_array($clean, ['nisn', 'nomor_induk', 'username'])) $clean = 'nis';
-                if (in_array($clean, ['rombel', 'class'])) $clean = 'kelas';
-                if (in_array($clean, ['jk', 'gender', 'sex', 'l/p'])) $clean = 'jenis_kelamin';
-                if (in_array($clean, ['jurusan', 'kompetensi_keahlian', 'keahlian'])) $clean = 'konsentrasi_keahlian';
-                if (in_array($clean, ['hp', 'telp', 'telepon', 'whatsapp', 'wa', 'no_telepon'])) $clean = 'no_hp';
+
+                if ($type === 'siswa') {
+                    if (in_array($clean, ['nama', 'nama_siswa', 'student_name'])) $clean = 'nama_lengkap';
+                    if (in_array($clean, ['nisn', 'nomor_induk', 'username'])) $clean = 'nis';
+                    if (in_array($clean, ['rombel', 'class'])) $clean = 'kelas';
+                    if (in_array($clean, ['jk', 'gender', 'sex', 'l/p'])) $clean = 'jenis_kelamin';
+                    if (in_array($clean, ['jurusan', 'kompetensi_keahlian', 'keahlian'])) $clean = 'konsentrasi_keahlian';
+                    if (in_array($clean, ['hp', 'telp', 'telepon', 'whatsapp', 'wa', 'no_telepon'])) $clean = 'no_hp';
+                } elseif ($type === 'dudi') {
+                    if (in_array($clean, ['nama_perusahaan', 'nama_dudi', 'dudi', 'perusahaan'])) $clean = 'nama';
+                    if (in_array($clean, ['hp', 'telp', 'telepon', 'whatsapp', 'wa', 'no_hp'])) $clean = 'no_telepon';
+                    if (in_array($clean, ['jurusan', 'kompetensi_keahlian', 'keahlian'])) $clean = 'konsentrasi_keahlian';
+                } elseif ($type === 'pembimbing_dudi') {
+                    if (in_array($clean, ['nama', 'nama_pembimbing', 'nama_mentor'])) $clean = 'nama_lengkap';
+                    if (in_array($clean, ['hp', 'telp', 'telepon', 'whatsapp', 'wa', 'no_telepon'])) $clean = 'no_hp';
+                    if (in_array($clean, ['perusahaan', 'dudi', 'nama_dudi', 'instansi', 'tempat_pkl'])) $clean = 'nama_perusahaan';
+                } elseif ($type === 'pembimbing_sekolah') {
+                    if (in_array($clean, ['nama', 'nama_guru', 'nama_pembimbing'])) $clean = 'nama_lengkap';
+                    if (in_array($clean, ['jurusan', 'kompetensi_keahlian', 'keahlian'])) $clean = 'konsentrasi_keahlian';
+                    if (in_array($clean, ['hp', 'telp', 'telepon', 'whatsapp', 'wa', 'no_telepon'])) $clean = 'no_hp';
+                } elseif ($type === 'kaprog') {
+                    if (in_array($clean, ['nama', 'nama_kaprog'])) $clean = 'nama_lengkap';
+                }
+
                 $headers[$idx] = $clean;
             }
 
@@ -275,7 +293,7 @@ class ImportController extends Controller
             'file' => 'required|file|mimes:xlsx,xls,csv,txt',
         ]);
 
-        $rows = $this->parseExcel($request->file('file'));
+        $rows = $this->parseExcel($request->file('file'), 'siswa');
         if (empty($rows)) {
             return back()->with('error', 'File Excel atau CSV kosong atau tidak valid.');
         }
@@ -477,7 +495,7 @@ class ImportController extends Controller
             'file' => 'required|file|mimes:xlsx,xls',
         ]);
 
-        $rows = $this->parseExcel($request->file('file'));
+        $rows = $this->parseExcel($request->file('file'), 'dudi');
         if (empty($rows)) {
             return back()->with('error', 'File Excel kosong atau tidak valid.');
         }
@@ -539,17 +557,17 @@ class ImportController extends Controller
                 if (empty($errors)) {
                     $dudi = Dudi::create([
                         'nama' => $row['nama'],
-                        'bidang_usaha' => $row['bidang_usaha'] ?: null,
-                        'jenis_industri' => $row['jenis_industri'] ?: null,
+                        'bidang_usaha' => ($row['bidang_usaha'] ?? '') ?: null,
+                        'jenis_industri' => ($row['jenis_industri'] ?? '') ?: null,
                         'alamat' => $row['alamat'],
-                        'latitude' => $row['latitude'] ?: null,
-                        'longitude' => $row['longitude'] ?: null,
+                        'latitude' => ($row['latitude'] ?? '') !== '' ? $row['latitude'] : null,
+                        'longitude' => ($row['longitude'] ?? '') !== '' ? $row['longitude'] : null,
                         'kota' => $row['kota'],
-                        'no_telepon' => $row['no_telepon'] ?: null,
-                        'email' => $row['email'] ?: null,
-                        'nama_pimpinan' => $row['nama_pimpinan'] ?: null,
-                        'kontak' => $row['kontak'] ?: null,
-                        'jabatan' => $row['jabatan'] ?: null,
+                        'no_telepon' => ($row['no_telepon'] ?? '') ?: null,
+                        'email' => ($row['email'] ?? '') ?: null,
+                        'nama_pimpinan' => ($row['nama_pimpinan'] ?? '') ?: null,
+                        'kontak' => ($row['kontak'] ?? '') ?: null,
+                        'jabatan' => ($row['jabatan'] ?? '') ?: null,
                         'konsentrasi_keahlian_id' => $matchingIds[0], // primary relation
                     ]);
 
@@ -612,13 +630,15 @@ class ImportController extends Controller
             'file' => 'required|file|mimes:xlsx,xls',
         ]);
 
-        $rows = $this->parseExcel($request->file('file'));
+        $rows = $this->parseExcel($request->file('file'), 'pembimbing_sekolah');
         if (empty($rows)) {
             return back()->with('error', 'File Excel kosong atau tidak valid.');
         }
 
         $errors = [];
         $importCount = 0;
+        $seenEmails = [];
+        $seenUsernames = [];
 
         $concentrations = KonsentrasiKeahlian::pluck('id', 'nama')
             ->mapWithKeys(fn($id, $nama) => [strtolower(trim($nama)) => $id]);
@@ -634,7 +654,7 @@ class ImportController extends Controller
                 $validator = Validator::make($row, [
                     'nip' => 'nullable|numeric',
                     'nama_lengkap' => 'required|string|max:255',
-                    'username' => 'required|alpha_dash|max:50',
+                    'username' => ['required', 'regex:/^[a-zA-Z0-9._-]+$/', 'max:50'],
                     'email' => 'required|email',
                     'password' => 'required|min:6',
                     'tipe' => 'required|in:kejuruan,umum,keduanya',
@@ -649,18 +669,23 @@ class ImportController extends Controller
                     continue;
                 }
 
-                if (User::where('email', $row['email'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar.";
+                $emailKey = strtolower($row['email']);
+                $usernameKey = strtolower($row['username']);
+                if (isset($seenEmails[$emailKey]) || User::where('email', $row['email'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
-                if (User::where('username', $row['username'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar.";
+                if (isset($seenUsernames[$usernameKey]) || User::where('username', $row['username'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
                 if (!empty($row['nip']) && PembimbingSekolah::where('nip', $row['nip'])->exists()) {
                     $errors[] = "Baris {$lineNumber}: NIP '{$row['nip']}' sudah terdaftar.";
                     continue;
                 }
+
+                $seenEmails[$emailKey] = true;
+                $seenUsernames[$usernameKey] = true;
 
                 $konName = strtolower(trim($row['konsentrasi_keahlian']));
                 if (!isset($concentrations[$konName])) {
@@ -680,12 +705,12 @@ class ImportController extends Controller
 
                     $pembimbing = PembimbingSekolah::create([
                         'user_id' => $user->id,
-                        'nip' => $row['nip'] ?: null,
+                        'nip' => ($row['nip'] ?? '') ?: null,
                         'nama_lengkap' => $row['nama_lengkap'],
                         'konsentrasi_keahlian_id' => $concentrations[$konName],
                         'tipe' => strtolower($row['tipe']),
-                        'no_hp' => $row['no_hp'] ?: null,
-                        'mapel_cp' => $row['mapel_cp'] ?: null,
+                        'no_hp' => ($row['no_hp'] ?? '') ?: null,
+                        'mapel_cp' => ($row['mapel_cp'] ?? '') ?: null,
                     ]);
 
                     // Assign classes
@@ -726,20 +751,22 @@ class ImportController extends Controller
         set_time_limit(0);
 
         $request->validate([
-            'file' => 'required|file|mimes:xlsx,xls',
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt',
         ]);
 
-        $rows = $this->parseExcel($request->file('file'));
+        $rows = $this->parseExcel($request->file('file'), 'pembimbing_dudi');
         if (empty($rows)) {
             return back()->with('error', 'File Excel kosong atau tidak valid.');
         }
 
         $errors = [];
         $importCount = 0;
+        $seenEmails = [];
+        $seenUsernames = [];
 
-        // Fetch DUDIs for mapping
+        // Fetch DUDIs for mapping (normalize repeated whitespace & case)
         $dudis = Dudi::pluck('id', 'nama')
-            ->mapWithKeys(fn($id, $nama) => [strtolower(trim($nama)) => $id]);
+            ->mapWithKeys(fn($id, $nama) => [preg_replace('/\s+/', ' ', strtolower(trim($nama))) => $id]);
 
         DB::beginTransaction();
 
@@ -751,7 +778,7 @@ class ImportController extends Controller
 
                 $validator = Validator::make($row, [
                     'nama_lengkap' => 'required|string|max:255',
-                    'username' => 'required|alpha_dash|max:50',
+                    'username' => ['required', 'regex:/^[a-zA-Z0-9._-]+$/', 'max:50'],
                     'email' => 'required|email',
                     'password' => 'required|min:6',
                     'jabatan' => 'nullable|string|max:100',
@@ -764,16 +791,21 @@ class ImportController extends Controller
                     continue;
                 }
 
-                if (User::where('email', $row['email'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar.";
+                $emailKey = strtolower($row['email']);
+                $usernameKey = strtolower($row['username']);
+                if (isset($seenEmails[$emailKey]) || User::where('email', $row['email'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
-                if (User::where('username', $row['username'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar.";
+                if (isset($seenUsernames[$usernameKey]) || User::where('username', $row['username'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
 
-                $dudiName = strtolower(trim($row['nama_perusahaan']));
+                $seenEmails[$emailKey] = true;
+                $seenUsernames[$usernameKey] = true;
+
+                $dudiName = preg_replace('/\s+/', ' ', strtolower(trim($row['nama_perusahaan'])));
                 if (!isset($dudis[$dudiName])) {
                     $errors[] = "Baris {$lineNumber}: Perusahaan/DUDI '{$row['nama_perusahaan']}' belum terdaftar di sistem. Daftarkan DUDI terlebih dahulu sebelum mendaftarkan mentor.";
                     continue;
@@ -793,8 +825,8 @@ class ImportController extends Controller
                         'user_id' => $user->id,
                         'dudi_id' => $dudis[$dudiName],
                         'nama_lengkap' => $row['nama_lengkap'],
-                        'jabatan' => $row['jabatan'],
-                        'no_hp' => $row['no_hp'] ?: null,
+                        'jabatan' => ($row['jabatan'] ?? '') ?: null,
+                        'no_hp' => ($row['no_hp'] ?? '') ?: null,
                     ]);
 
                     Siswa::where('dudi_id', $dudis[$dudiName])
@@ -827,16 +859,18 @@ class ImportController extends Controller
         set_time_limit(0);
 
         $request->validate([
-            'file' => 'required|file|mimes:xlsx,xls',
+            'file' => 'required|file|mimes:xlsx,xls,csv,txt',
         ]);
 
-        $rows = $this->parseExcel($request->file('file'));
+        $rows = $this->parseExcel($request->file('file'), 'kaprog');
         if (empty($rows)) {
             return back()->with('error', 'File Excel kosong atau tidak valid.');
         }
 
         $errors = [];
         $importCount = 0;
+        $seenEmails = [];
+        $seenUsernames = [];
 
         $programs = \App\Models\ProgramKeahlian::pluck('id', 'nama')
             ->mapWithKeys(fn($id, $nama) => [strtolower(trim($nama)) => $id]);
@@ -851,7 +885,7 @@ class ImportController extends Controller
 
                 $validator = Validator::make($row, [
                     'nama_lengkap' => 'required|string|max:255',
-                    'username' => 'required|alpha_dash|max:50',
+                    'username' => ['required', 'regex:/^[a-zA-Z0-9._-]+$/', 'max:50'],
                     'email' => 'required|email',
                     'password' => 'required|min:6',
                     'program_keahlian' => 'required',
@@ -862,14 +896,19 @@ class ImportController extends Controller
                     continue;
                 }
 
-                if (User::where('email', $row['email'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar.";
+                $emailKey = strtolower($row['email']);
+                $usernameKey = strtolower($row['username']);
+                if (isset($seenEmails[$emailKey]) || User::where('email', $row['email'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Email '{$row['email']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
-                if (User::where('username', $row['username'])->exists()) {
-                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar.";
+                if (isset($seenUsernames[$usernameKey]) || User::where('username', $row['username'])->exists()) {
+                    $errors[] = "Baris {$lineNumber}: Username '{$row['username']}' sudah terdaftar atau duplikat di file.";
                     continue;
                 }
+
+                $seenEmails[$emailKey] = true;
+                $seenUsernames[$usernameKey] = true;
 
                 $progName = strtolower(trim($row['program_keahlian']));
                 if (!isset($programs[$progName])) {
