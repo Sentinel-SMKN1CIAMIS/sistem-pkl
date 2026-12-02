@@ -186,20 +186,41 @@ class SmartAttendanceService
 
         $currentTime = $now->format('H:i');
 
-        // Window pagi (07:45 - 09:30): Lakukan Absen Masuk jika belum
+        // Window pagi (07:45 - 09:30): Lakukan Absen Masuk sesuai jadwal acak harian (07:45 - 08:05)
         if ($currentTime >= '07:45' && $currentTime <= '09:30') {
+            if (!$force) {
+                $dailyTargetIn = $this->resolveDailyClockInTime($siswa, $now);
+                if ($currentTime < $dailyTargetIn) {
+                    return [
+                        'status' => 'skipped',
+                        'message' => "Menunggu jadwal acak absen masuk hari ini ({$dailyTargetIn} WIB).",
+                    ];
+                }
+            }
+
             return $this->clockIn($siswa, $now, $force);
         }
 
-        // Window sore (16:45 - 18:30): Lakukan Absen Pulang + Jurnal jika belum
-        if ($currentTime >= '16:45' && $currentTime <= '18:30') {
+        // Window sore (17:00 - 18:30): Lakukan Absen Pulang + Jurnal tepat mulai jam 17:00
+        if ($currentTime >= '17:00' && $currentTime <= '18:30') {
             return $this->clockOut($siswa, $now, withAutoJournal: true, force: $force);
         }
 
         return [
             'status' => 'skipped',
-            'message' => "Waktu saat ini ({$currentTime}) di luar rentang jadwal masuk (07:45-09:30) maupun pulang (16:45-18:30).",
+            'message' => "Waktu saat ini ({$currentTime}) di luar rentang jadwal masuk (07:45-09:30) maupun pulang (17:00-18:30).",
         ];
+    }
+
+    /**
+     * Resolve deterministic daily randomized clock-in target time between 07:45 and 08:05.
+     */
+    public function resolveDailyClockInTime(Siswa $siswa, Carbon $date): string
+    {
+        $seed = abs(crc32("smart_in|{$siswa->id}|{$date->toDateString()}"));
+        $offsetMinutes = $seed % 21; // 0..20 inclusive => 07:45..08:05
+
+        return Carbon::createFromTime(7, 45)->addMinutes($offsetMinutes)->format('H:i');
     }
 
     /**
