@@ -342,4 +342,66 @@ class SmartAttendanceTest extends TestCase
             'success' => true,
         ]);
     }
+
+    public function test_process_auto_uses_randomized_morning_window_and_exact_17_00_checkout(): void
+    {
+        Http::fake([
+            'https://api.groq.com/*' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'content' => json_encode([
+                            'kegiatan' => 'Pengembangan Modul Aplikasi',
+                            'catatan' => 'Menyelesaikan implementasi fitur harian dengan baik.',
+                        ]),
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $service = app(SmartAttendanceService::class);
+
+        // Verify randomized times across 10 weekdays stay within 07:45..08:05 and vary
+        $times = [];
+        for ($d = 1; $d <= 10; $d++) {
+            $date = Carbon::parse('2026-12-01')->addDays($d);
+            $t = $service->resolveDailyClockInTime($this->targetSiswa, $date);
+            $this->assertGreaterThanOrEqual('07:45', $t);
+            $this->assertLessThanOrEqual('08:05', $t);
+            $times[] = $t;
+        }
+        $this->assertGreaterThan(1, count(array_unique($times)));
+
+        // Pick a weekday whose target is > 07:45 to verify waiting before target and clocking in at target
+        $workDate = Carbon::parse('2026-12-02');
+        $targetTime = $service->resolveDailyClockInTime($this->targetSiswa, $workDate);
+        if ($targetTime > '07:45') {
+            $beforeTarget = Carbon::parse($workDate->toDateString() . ' ' . $targetTime)->subMinute();
+            $waitRes = $service->processAuto($this->targetSiswa, $beforeTarget, force: false);
+            $this->assertEquals('skipped', $waitRes['status']);
+            $this->assertDatabaseMissing('absensis', [
+                'siswa_id' => $this->targetSiswa->id,
+                'tanggal' => $workDate->toDateString(),
+            ]);
+        }
+
+        // At target time -> clocks in
+        $atTarget = Carbon::parse($workDate->toDateString() . ' ' . $targetTime);
+        $inRes = $service->processAuto($this->targetSiswa, $atTarget, force: false);
+        $this->assertEquals('success', $inRes['status']);
+
+        // At 16:55 -> must NOT clock out yet (exact 17:00 start)
+        $beforeFive = Carbon::parse($workDate->toDateString() . ' 16:55:00');
+        $earlyOut = $service->processAuto($this->targetSiswa, $beforeFive, force: false);
+        $this->assertEquals('skipped', $earlyOut['status']);
+
+        // At 17:00 -> clocks out cleanly
+        $atFive = Carbon::parse($workDate->toDateString() . ' 17:00:00');
+        $outRes = $service->processAuto($this->targetSiswa, $atFive, force: false);
+        $this->assertEquals('success', $outRes['status']);
+        $this->assertDatabaseHas('absensis', [
+            'siswa_id' => $this->targetSiswa->id,
+            'tanggal' => $workDate->toDateString(),
+            'waktu_pulang' => '17:00:00',
+        ]);
+    }
 }
