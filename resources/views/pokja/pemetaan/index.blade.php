@@ -48,7 +48,7 @@
         <form action="{{ route('pokja.pemetaan.index') }}" method="GET" class="flex flex-col sm:flex-row gap-4">
             <div class="flex-1 relative">
                 <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"></i>
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama siswa atau NIS..." 
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama siswa, NIS, tempat PKL (DUDI), atau nama pembimbing..." 
                        class="w-full pl-10 pr-4 py-2.5 bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 rounded-xl text-sm focus:ring-blue-500 focus:border-blue-500 transition-all text-slate-800 dark:text-slate-200">
             </div>
             <div class="flex items-center gap-2">

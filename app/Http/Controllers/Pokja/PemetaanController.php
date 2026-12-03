@@ -16,11 +16,14 @@ class PemetaanController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->search;
-        $perPage = $request->input('per_page', 15);
-        
+        $search = trim((string) $request->input('search', ''));
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [10, 15, 25, 50, 100], true)) {
+            $perPage = 15;
+        }
+
         $query = Siswa::with(['dudi', 'pembimbingSekolah', 'pembimbingSekolahUmum', 'pembimbingDudi', 'konsentrasiKeahlian']);
-        
+
         if (auth()->user()->konsentrasi_keahlian_id) {
             $query->where('konsentrasi_keahlian_id', auth()->user()->konsentrasi_keahlian_id);
         } elseif (auth()->user()->program_keahlian_id) {
@@ -31,36 +34,33 @@ class PemetaanController extends Controller
         $konsentrasi_id = $request->input('konsentrasi_id', 'semua');
         $status = $request->input('status', 'semua');
 
-        $siswas = $query->when($search, function($query) use ($search) {
-                $query->where(function($q) use ($search) {
-                    $q->where('nama_lengkap', 'like', "%{$search}%")
-                      ->orWhere('nis', 'like', "%{$search}%");
+        $siswas = $query->when($search !== '', function ($query) use ($search) {
+                $term = '%' . mb_strtolower($search) . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->whereRaw('LOWER(nama_lengkap) LIKE ?', [$term])
+                      ->orWhereRaw('LOWER(nis) LIKE ?', [$term])
+                      ->orWhereHas('dudi', fn ($dq) => $dq->whereRaw('LOWER(nama) LIKE ?', [$term]))
+                      ->orWhereHas('pembimbingSekolah', fn ($psq) => $psq->whereRaw('LOWER(nama_lengkap) LIKE ?', [$term]))
+                      ->orWhereHas('pembimbingSekolahUmum', fn ($psuq) => $psuq->whereRaw('LOWER(nama_lengkap) LIKE ?', [$term]))
+                      ->orWhereHas('pembimbingDudi', fn ($pdq) => $pdq->whereRaw('LOWER(nama_lengkap) LIKE ?', [$term]));
                 });
             })
-            ->when($status === 'lengkap', function($query) {
+            ->when($status === 'lengkap', function ($query) {
                 $query->whereNotNull('dudi_id')
                       ->whereNotNull('pembimbing_sekolah_id')
                       ->whereNotNull('pembimbing_sekolah_umum_id')
                       ->whereNotNull('pembimbing_dudi_id');
             })
-            ->when($status === 'belum-lengkap', function($query) {
-                $query->where(function($q) {
+            ->when($status === 'belum-lengkap', function ($query) {
+                $query->where(function ($q) {
                     $q->whereNull('dudi_id')
                       ->orWhereNull('pembimbing_sekolah_id')
                       ->orWhereNull('pembimbing_sekolah_umum_id')
                       ->orWhereNull('pembimbing_dudi_id');
                 });
             })
-            ->when($konsentrasi_id !== 'semua', function($query) use ($konsentrasi_id) {
+            ->when($konsentrasi_id !== 'semua', function ($query) use ($konsentrasi_id) {
                 $query->where('konsentrasi_keahlian_id', $konsentrasi_id);
-            })
-            ->when($status === 'belum-lengkap', function($query) {
-                $query->where(function($q) {
-                    $q->whereNull('dudi_id')
-                      ->orWhereNull('pembimbing_sekolah_id')
-                      ->orWhereNull('pembimbing_sekolah_umum_id')
-                      ->orWhereNull('pembimbing_dudi_id');
-                });
             })
             ->latest()
             ->paginate($perPage)
