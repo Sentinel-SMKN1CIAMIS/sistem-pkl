@@ -135,9 +135,12 @@
                             </td>
                             @if(auth()->user()->role !== 'kepala_sekolah')
                             <td class="px-6 py-4 text-center whitespace-nowrap">
-                                <button class="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-400 hover:text-blue-400">
+                                <a href="{{ route('pokja.evaluasi.rapor', $siswa) }}"
+                                   target="_blank"
+                                   title="Cetak Rapor Evaluasi Siswa"
+                                   class="inline-flex items-center justify-center p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 transition-colors text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
                                     <i data-lucide="printer" class="w-4 h-4"></i>
-                                </button>
+                                </a>
                             </td>
                             @endif
                         </tr>

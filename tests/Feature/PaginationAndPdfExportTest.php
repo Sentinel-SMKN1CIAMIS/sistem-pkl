@@ -140,6 +140,31 @@ class PaginationAndPdfExportTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
+        $siswaUser = User::factory()->create(['role' => 'siswa']);
+        $siswa = Siswa::create([
+            'user_id' => $siswaUser->id,
+            'nis' => '242510999',
+            'nama_lengkap' => 'Siswa Rapor Uji',
+            'jenis_kelamin' => 'L',
+            'tahun_ajaran' => '2026/2027',
+            'kelas' => '12KLN1',
+            'konsentrasi_keahlian_id' => $ctx['konsentrasi']->id,
+            'dudi_id' => $ctx['dudi']->id,
+            'pembimbing_sekolah_id' => $ctx['guru']->id,
+            'pembimbing_dudi_id' => $ctx['dudiMentor']->id,
+            'status_pkl' => 'sedang_pkl',
+        ]);
+
+        $this->actingAs($ctx['pokja'])
+            ->get(route('pokja.evaluasi.index'))
+            ->assertOk()
+            ->assertSee(route('pokja.evaluasi.rapor', $siswa), false);
+
+        $this->actingAs($ctx['pokja'])
+            ->get(route('pokja.evaluasi.rapor', $siswa))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
         $this->actingAs($ctx['guruUser'])
             ->get(route('pembimbing_sekolah.kunjungan.export_pdf'))
             ->assertOk()

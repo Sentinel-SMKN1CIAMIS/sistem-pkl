@@ -72,4 +72,60 @@ class EvaluasiController extends Controller
 
         return $pdf->download('rekap-evaluasi-progres-pkl-' . now()->format('Y-m-d') . '.pdf');
     }
+
+    public function rapor(Siswa $siswa)
+    {
+        $siswa->load([
+            'user',
+            'konsentrasiKeahlian.programKeahlian',
+            'dudi',
+            'pembimbingSekolah',
+            'pembimbingSekolahUmum',
+            'pembimbingDudi',
+            'laporan',
+        ]);
+
+        $absensiCounts = $siswa->absensi()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $absensiStats = [
+            'hadir' => (int) ($absensiCounts['hadir'] ?? 0),
+            'sakit' => (int) ($absensiCounts['sakit'] ?? 0),
+            'izin' => (int) ($absensiCounts['izin'] ?? 0),
+            'alpha' => (int) ($absensiCounts['alpha'] ?? 0),
+            'libur' => (int) ($absensiCounts['libur'] ?? 0),
+        ];
+        $absensiStats['total'] = array_sum($absensiStats);
+
+        $jurnals = $siswa->jurnal()
+            ->with(['kompetensi', 'tujuanPembelajaran'])
+            ->orderByDesc('tanggal')
+            ->get();
+
+        $totalJurnal = $jurnals->count();
+        $validJurnal = $jurnals->filter(fn($j) => $j->approval_status === 'approved' || $j->status === 'valid')->count();
+        $rejectedJurnal = $jurnals->filter(fn($j) => $j->isRejected())->count();
+        $pendingJurnal = max(0, $totalJurnal - $validJurnal - $rejectedJurnal);
+
+        $jurnalStats = [
+            'total' => $totalJurnal,
+            'valid' => $validJurnal,
+            'pending' => $pendingJurnal,
+            'rejected' => $rejectedJurnal,
+        ];
+
+        $kopData = PdfKopService::getKopData();
+        $pdf = Pdf::loadView('pokja.evaluasi.rapor-pdf', array_merge($kopData, compact(
+            'siswa',
+            'absensiStats',
+            'jurnalStats',
+            'jurnals'
+        )))->setPaper('a4', 'portrait');
+
+        $safeNis = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $siswa->nis) ?: $siswa->id;
+
+        return $pdf->stream('rapor-evaluasi-pkl-' . $safeNis . '.pdf');
+    }
 }

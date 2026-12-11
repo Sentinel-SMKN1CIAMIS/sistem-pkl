@@ -301,6 +301,7 @@ Route::middleware(['auth', 'force.password.change'])->group(function () {
         Route::post('monitoring/{pembimbingSekolah}/note', [\App\Http\Controllers\Pokja\MonitoringController::class, 'storeNote'])->name('monitoring.storeNote');
         Route::get('evaluasi', [\App\Http\Controllers\Pokja\EvaluasiController::class, 'index'])->name('evaluasi.index');
         Route::get('evaluasi/export-pdf', [\App\Http\Controllers\Pokja\EvaluasiController::class, 'exportPdf'])->name('evaluasi.export_pdf');
+        Route::get('evaluasi/{siswa}/rapor', [\App\Http\Controllers\Pokja\EvaluasiController::class, 'rapor'])->name('evaluasi.rapor');
         Route::get('feedback', [\App\Http\Controllers\Pokja\FeedbackController::class, 'index'])->name('feedback.index');
         Route::get('feedback/{feedback}/print', [\App\Http\Controllers\Pokja\FeedbackController::class, 'print'])->name('feedback.print');
 
