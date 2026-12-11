@@ -25,23 +25,6 @@
                 height: 128px !important;
             }
         }
-        .jurnal-cal-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 1px;
-        }
-        .jurnal-cal-cell {
-            min-height: 54px;
-        }
-        @media (min-width: 640px) {
-            .jurnal-cal-cell {
-                min-height: 78px;
-            }
-        }
-        .jurnal-cal-status-text {
-            font-size: 10.5px;
-            line-height: 1.2;
-        }
     </style>
 
     <div x-data="{ 
@@ -106,115 +89,92 @@
             $nextMonth = $currentDate->copy()->addMonth();
         @endphp
 
-        <div class="glass-card p-4 sm:p-6 mb-6">
-            <!-- Calendar Header -->
-            <div class="flex items-center justify-between gap-3 mb-5">
-                <div>
-                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                        {{ $currentMonthName }} {{ $currentYear }}
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pilih tanggal untuk melihat atau mengisi jurnal PKL</p>
-                </div>
-                <div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 p-1 shadow-xs shrink-0">
-                    <a href="{{ route('siswa.jurnal.index', ['month' => $prevMonth->format('m'), 'year' => $prevMonth->format('Y')]) }}"
-                       title="Bulan Sebelumnya"
-                       class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+        <div class="glass-card p-4 md:p-6 mb-6">
+            <!-- Calendar Navigation -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <h2 class="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <i data-lucide="calendar-days" class="w-6 h-6 text-blue-500"></i>
+                    {{ $currentMonthName }} {{ $currentYear }}
+                </h2>
+                <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+                    <a href="{{ route('siswa.jurnal.index', ['month' => $prevMonth->format('m'), 'year' => $prevMonth->format('Y')]) }}" class="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg transition-colors">
                         <i data-lucide="chevron-left" class="w-4 h-4"></i>
                     </a>
-                    <a href="{{ route('siswa.jurnal.index') }}"
-                       class="px-3 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors whitespace-nowrap">
+                    <a href="{{ route('siswa.jurnal.index') }}" class="px-3 py-2 text-sm font-medium bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors whitespace-nowrap">
                         Bulan Ini
                     </a>
-                    <a href="{{ route('siswa.jurnal.index', ['month' => $nextMonth->format('m'), 'year' => $nextMonth->format('Y')]) }}"
-                       title="Bulan Berikutnya"
-                       class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                    <a href="{{ route('siswa.jurnal.index', ['month' => $nextMonth->format('m'), 'year' => $nextMonth->format('Y')]) }}" class="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg transition-colors">
                         <i data-lucide="chevron-right" class="w-4 h-4"></i>
                     </a>
                 </div>
             </div>
-
-            <!-- Minimalist Calendar Grid -->
-            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-200/70 dark:bg-slate-800/80">
-                <!-- Weekday Header -->
-                <div class="jurnal-cal-grid border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90">
-                    @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $idx => $day)
-                        <div class="py-2.5 text-center text-[11px] font-semibold uppercase tracking-wider {{ $idx === 6 ? 'text-rose-500 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400' }}">
-                            {{ $day }}
-                        </div>
-                    @endforeach
-                </div>
-
-                <!-- Calendar Days -->
-                <div class="jurnal-cal-grid">
-                    @foreach($calendar as $dayData)
-                        @if(!$dayData['is_current_month'])
-                            <div class="jurnal-cal-cell bg-slate-50/70 dark:bg-slate-950/60"></div>
-                        @else
-                            @php
-                                $statusMeta = [
-                                    'approved' => ['dot' => 'bg-emerald-500', 'text' => 'text-emerald-700 dark:text-emerald-400', 'label' => 'Valid'],
-                                    'pending' => ['dot' => 'bg-amber-500', 'text' => 'text-amber-700 dark:text-amber-400', 'label' => 'Menunggu'],
-                                    'rejected' => ['dot' => 'bg-rose-500', 'text' => 'text-rose-700 dark:text-rose-400', 'label' => 'Revisi'],
-                                    'belum_diisi' => ['dot' => 'bg-orange-500', 'text' => 'text-orange-700 dark:text-orange-400', 'label' => 'Belum Isi'],
-                                    'akan_datang' => ['dot' => 'bg-slate-300 dark:bg-slate-600', 'text' => 'text-slate-400 dark:text-slate-500', 'label' => ''],
-                                    'libur' => ['dot' => 'bg-blue-500', 'text' => 'text-blue-700 dark:text-blue-400', 'label' => 'Izin/Libur'],
-                                    'libur_rutin' => ['dot' => 'bg-sky-500', 'text' => 'text-sky-700 dark:text-sky-400', 'label' => 'Libur Rutin'],
-                                    'libur_nasional' => ['dot' => 'bg-rose-500', 'text' => 'text-rose-600 dark:text-rose-400', 'label' => 'Tgl Merah'],
-                                    'terlewat' => ['dot' => 'bg-slate-400 dark:bg-slate-500', 'text' => 'text-slate-500 dark:text-slate-400', 'label' => 'Terlewat'],
-                                ];
-                                $meta = $statusMeta[$dayData['status']] ?? $statusMeta['belum_diisi'];
-                                $isSunday = \Carbon\Carbon::parse($dayData['date'])->dayOfWeekIso === 7;
-                                $isHolidayText = $isSunday || $dayData['status'] === 'libur_nasional';
-                            @endphp
-
-                            <button type="button"
-                                @click="selectedDate = '{{ $dayData['date'] }}'; $nextTick(() => { document.getElementById('jurnal-detail-area')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
-                                title="{{ \Carbon\Carbon::parse($dayData['date'])->isoFormat('dddd, D MMMM YYYY') }}{{ !empty($dayData['national_holiday']) ? ' — ' . $dayData['national_holiday']->nama : '' }}"
-                                :class="selectedDate === '{{ $dayData['date'] }}' ? 'bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-inset ring-blue-600 dark:ring-blue-500 z-10' : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70'"
-                                class="jurnal-cal-cell relative p-1.5 sm:p-2.5 flex flex-col justify-between items-center sm:items-start text-left transition-colors cursor-pointer focus:outline-none">
-
-                                <div class="w-full flex items-center justify-center sm:justify-between">
-                                    @if($dayData['is_today'])
-                                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-blue-600 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center tabular-nums shadow-xs">
-                                            {{ $dayData['day'] }}
-                                        </span>
-                                    @else
-                                        <span class="text-xs sm:text-sm font-semibold tabular-nums leading-6 sm:leading-7 {{ $dayData['status'] === 'akan_datang' ? 'text-slate-400 dark:text-slate-500' : ($isHolidayText ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200') }}">
-                                            {{ $dayData['day'] }}
-                                        </span>
-                                    @endif
-
-                                    @if($dayData['is_today'])
-                                        <span class="hidden md:inline-block text-[9px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Hari Ini</span>
-                                    @endif
-                                </div>
-
-                                @if($meta['label'])
-                                    <div class="w-full flex items-center justify-center sm:justify-start gap-1.5 mt-1">
-                                        <span class="w-2 h-2 rounded-full shrink-0 {{ $meta['dot'] }}"></span>
-                                        <span class="hidden sm:inline truncate jurnal-cal-status-text font-medium {{ $meta['text'] }}">
-                                            {{ $meta['label'] }}
-                                        </span>
-                                    </div>
-                                @else
-                                    <span class="h-2"></span>
-                                @endif
-                            </button>
-                        @endif
-                    @endforeach
-                </div>
+            
+            <!-- Calendar Grid -->
+            <div class="grid grid-cols-7 gap-1 sm:gap-3 mb-6">
+                @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $day)
+                    <div class="text-center text-xs font-bold text-slate-400 uppercase tracking-wider py-2">
+                        {{ $day }}
+                    </div>
+                @endforeach
+                
+                @foreach($calendar as $dayData)
+                    @if(!$dayData['is_current_month'])
+                        <div class="p-2 sm:p-3 rounded-xl bg-slate-50/50 dark:bg-slate-800/20 border border-slate-100 dark:border-slate-800/50 opacity-40"></div>
+                    @else
+                        @php
+                            $statusColors = [
+                                'approved' => 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+                                'pending' => 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800',
+                                'rejected' => 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800',
+                                'belum_diisi' => 'bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 border-orange-200 dark:border-orange-800',
+                                'akan_datang' => 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-slate-700',
+                                'libur' => 'bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800',
+                                'libur_rutin' => 'bg-sky-50 dark:bg-sky-900/20 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800',
+                                'libur_nasional' => 'bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800',
+                                'terlewat' => 'bg-slate-200 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-600 border-dashed',
+                            ];
+                            
+                            $icons = [
+                                'approved' => 'check-circle',
+                                'pending' => 'clock',
+                                'rejected' => 'x-circle',
+                                'belum_diisi' => 'edit-3',
+                                'akan_datang' => 'minus',
+                                'libur' => 'user-x',
+                                'libur_rutin' => 'calendar-off',
+                                'libur_nasional' => 'flag',
+                                'terlewat' => 'calendar-x',
+                            ];
+                            
+                            $bgClass = $statusColors[$dayData['status']] ?? $statusColors['belum_diisi'];
+                            $iconName = $icons[$dayData['status']] ?? $icons['belum_diisi'];
+                            
+                            $isToday = $dayData['is_today'] ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-slate-800 shadow-md transform scale-105' : '';
+                        @endphp
+                        
+                        <button type="button" 
+                            @click="selectedDate = '{{ $dayData['date'] }}'; $nextTick(() => { document.getElementById('jurnal-detail-area')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) })"
+                            :class="selectedDate === '{{ $dayData['date'] }}' ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-800 scale-105 z-10' : ''"
+                            class="relative flex flex-col items-center justify-center py-2 px-1 sm:p-3 rounded-xl border {{ $bgClass }} {{ $isToday }} hover:scale-105 hover:shadow-md transition-all duration-200 cursor-pointer">
+                            
+                            <span class="text-sm sm:text-lg font-black leading-none mb-1 sm:mb-1.5">{{ $dayData['day'] }}</span>
+                            <i data-lucide="{{ $iconName }}" class="w-3 h-3 sm:w-4 sm:h-4 opacity-80"></i>
+                        </button>
+                    @endif
+                @endforeach
             </div>
-
-            <!-- Minimalist Legend -->
-            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600"></span>Hari Ini</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Valid</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Menunggu</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Revisi / Tgl Merah</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-orange-500"></span>Belum Isi</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span>Terlewat</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Izin/Sakit/Libur</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-500"></span>Libur Rutin</span>
+            
+            <!-- Legend -->
+            <div class="flex flex-wrap justify-center gap-3 sm:gap-5 mt-6 pt-6 border-t border-slate-200 dark:border-slate-700/50">
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-blue-500"></div> Hari Ini</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-emerald-400"></div> Divalidasi</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-yellow-400"></div> Menunggu</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-red-400"></div> Ditolak</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-orange-400"></div> Belum Diisi</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full border border-dashed border-slate-400 bg-slate-200 dark:bg-slate-700"></div> Terlewat</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-blue-300"></div> Izin/Sakit/Libur</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-sky-200 border border-sky-400"></div> Libur Rutin</div>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600"></div> Akan datang</div>
             </div>
         </div>
 
