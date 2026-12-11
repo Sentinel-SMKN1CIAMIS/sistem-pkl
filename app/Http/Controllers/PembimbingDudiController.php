@@ -291,8 +291,10 @@ class PembimbingDudiController extends Controller
             ? 'pokja.pembimbing-dudi.export-pdf-portrait' 
             : 'pokja.pembimbing-dudi.export-pdf';
 
-        $pdf = Pdf::loadView($view, array_merge(compact('mentors'), $kopData))
-            ->setPaper('a4', $orientation);
+        $payload = array_merge(compact('mentors'), $kopData);
+        unset($mentors);
+
+        $pdf = \App\Services\PdfKopService::renderPdf($view, $payload, 'a4', $orientation);
         $fileName = 'data-akun-pembimbing-dudi-' . $orientation . '-' . now()->format('Y-m-d') . '.pdf';
 
         return $pdf->download($fileName);

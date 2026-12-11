@@ -87,11 +87,13 @@ class KunjunganMonitoringController extends Controller
         [$query, $pembimbingId, $dudiId, $month, $search] = $this->buildQuery($request);
         $kunjungans = $query->orderByDesc('tanggal_kunjungan')->orderByDesc('id')->get();
         $kopData = PdfKopService::getKopData();
-
-        $pdf = Pdf::loadView('pokja.kunjungan.export-pdf', array_merge($kopData, compact(
+        $payload = array_merge($kopData, compact(
             'kunjungans',
             'month'
-        )))->setPaper('a4', 'landscape');
+        ));
+        unset($kunjungans);
+
+        $pdf = PdfKopService::renderPdf('pokja.kunjungan.export-pdf', $payload, 'a4', 'landscape');
 
         return $pdf->download('rekap-kunjungan-monitoring-' . now()->format('Y-m-d') . '.pdf');
     }

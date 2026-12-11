@@ -143,14 +143,16 @@ class MonitoringController extends Controller
     {
         $data = $this->buildMentorsData($request);
         $kopData = PdfKopService::getKopData();
-
-        $pdf = Pdf::loadView('pdf.monitoring-pembimbing', array_merge($kopData, [
+        $payload = array_merge($kopData, [
             'mentors' => $data['allMentors'],
             'stats' => $data['stats'],
             'scopeTitle' => 'Seluruh Program Keahlian (Pokja PKL)',
             'signerTitle' => 'Ketua Pokja PKL',
             'signerName' => auth()->user()->name,
-        ]))->setPaper('a4', 'landscape');
+        ]);
+        unset($data);
+
+        $pdf = PdfKopService::renderPdf('pdf.monitoring-pembimbing', $payload, 'a4', 'landscape');
 
         return $pdf->download('rekap-monitoring-pembimbing-pokja-' . now()->format('Y-m-d') . '.pdf');
     }

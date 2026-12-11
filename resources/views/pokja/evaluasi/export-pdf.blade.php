@@ -10,6 +10,15 @@
 <body>
     @include('pdf.partials.kop-surat')
 
+    <style>
+        /* Lightweight table layout to keep DomPDF memory footprint low on 600+ rows */
+        table.data-table { table-layout: fixed; width: 100%; }
+        table.data-table td { word-wrap: break-word; padding: 4px 5px; }
+        .sub-muted { font-size: 7.2pt; color: #64748b; }
+        .st-ok { color: #065f46; font-weight: bold; }
+        .st-no { color: #991b1b; }
+    </style>
+
     <div class="doc-header">
         <h2>Rekapitulasi Evaluasi Progres Siswa PKL</h2>
         <div class="doc-sub">Ringkasan Progres Jurnal, Kehadiran, dan Laporan Akhir Siswa</div>
@@ -35,39 +44,27 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th width="26" class="text-center">No</th>
-                <th>Nama Siswa &amp; NIS</th>
-                <th width="65">Kelas</th>
-                <th>Tempat PKL (DUDI)</th>
-                <th>Pembimbing Sekolah</th>
-                <th width="80" class="text-center">Jurnal Valid / Total</th>
-                <th width="65" class="text-center">Kehadiran</th>
-                <th width="85" class="text-center">Laporan Akhir</th>
+                <th width="4%" class="text-center">No</th>
+                <th width="23%">Nama Siswa &amp; NIS</th>
+                <th width="10%">Kelas</th>
+                <th width="22%">Tempat PKL (DUDI)</th>
+                <th width="19%">Pembimbing Sekolah</th>
+                <th width="8%" class="text-center">Jurnal</th>
+                <th width="7%" class="text-center">Hadir</th>
+                <th width="7%" class="text-center">Laporan</th>
             </tr>
         </thead>
         <tbody>
             @forelse($siswas as $idx => $siswa)
                 <tr>
                     <td class="text-center">{{ $idx + 1 }}</td>
-                    <td>
-                        <div class="font-bold">{{ $siswa->nama_lengkap }}</div>
-                        <div class="muted">NIS: {{ $siswa->nis }}</div>
-                    </td>
-                    <td>
-                        <div class="font-bold">{{ $siswa->kelas }}</div>
-                        <div class="muted">{{ $siswa->konsentrasiKeahlian?->kode ?? '-' }}</div>
-                    </td>
+                    <td><strong>{{ $siswa->nama_lengkap }}</strong><br><span class="sub-muted">NIS: {{ $siswa->nis }}</span></td>
+                    <td><strong>{{ $siswa->kelas }}</strong><br><span class="sub-muted">{{ $siswa->konsentrasiKeahlian?->kode ?? '-' }}</span></td>
                     <td>{{ $siswa->dudi?->nama ?? '-' }}</td>
                     <td>{{ $siswa->pembimbingSekolah?->nama_lengkap ?? '-' }}</td>
                     <td class="text-center font-bold">{{ $siswa->valid_jurnal }} / {{ $siswa->total_jurnal }}</td>
-                    <td class="text-center font-bold">{{ $siswa->absensi_count }} hari</td>
-                    <td class="text-center">
-                        @if($siswa->laporan)
-                            <span class="badge badge-green">Sudah Unggah</span>
-                        @else
-                            <span class="badge badge-red">Belum Ada</span>
-                        @endif
-                    </td>
+                    <td class="text-center font-bold">{{ $siswa->absensi_count }} hr</td>
+                    <td class="text-center {{ $siswa->laporan ? 'st-ok' : 'st-no' }}">{{ $siswa->laporan ? 'Ada' : 'Belum' }}</td>
                 </tr>
             @empty
                 <tr>
@@ -79,9 +76,9 @@
 
     <table class="footer-sig">
         <tr>
-            <td class="footer-note">Dicetak otomatis melalui Sistem MAS-PKL pada {{ now()->isoFormat('D MMMM YYYY, HH:mm') }} WIB.</td>
+            <td class="footer-note">Dicetak otomatis melalui Sistem MAS-PKL pada {{ now()->translatedFormat('d F Y, H:i') }} WIB.</td>
             <td class="sig-box">
-                <div>Ciamis, {{ now()->isoFormat('D MMMM YYYY') }}</div>
+                <div>Ciamis, {{ now()->translatedFormat('d F Y') }}</div>
                 <div class="font-bold" style="margin-top:2px;">Ketua Pokja PKL</div>
                 <div class="sig-space"></div>
                 <div class="sig-name">{{ auth()->user()->name }}</div>

@@ -52,16 +52,35 @@
 
     <!-- Filter -->
     <div class="glass-card mb-6 p-4">
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-            <form action="{{ route('pokja.evaluasi.index') }}" method="GET" class="flex-1 flex gap-3">
-                <div class="flex-1 relative">
+        <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
+            <form action="{{ route('pokja.evaluasi.index') }}" method="GET" class="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="relative">
                     <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 dark:text-slate-400"></i>
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama siswa atau NIS..." 
-                           class="w-full pl-10 pr-4 py-2.5 bg-white/50 dark:bg-slate-800/50 border-slate-200/50 dark:border-slate-700/50 rounded-xl text-sm focus:ring-blue-500 focus:border-blue-500 transition-all text-slate-800 dark:text-slate-200">
+                           class="w-full pl-10 pr-4 py-2.5 bg-white/50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-xl text-sm focus:ring-blue-500 focus:border-blue-500 transition-all text-slate-800 dark:text-slate-200">
                 </div>
-                <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer">
-                    FILTER
-                </button>
+                <select name="konsentrasi_keahlian_id" class="px-3.5 py-2.5 bg-white/50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="semua">Semua Konsentrasi</option>
+                    @foreach($concentrations ?? [] as $c)
+                        <option value="{{ $c->id }}" {{ (string)($konsentrasiId ?? '') === (string)$c->id ? 'selected' : '' }}>{{ $c->kode }} - {{ $c->nama }}</option>
+                    @endforeach
+                </select>
+                <select name="kelas" class="px-3.5 py-2.5 bg-white/50 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="semua">Semua Kelas</option>
+                    @foreach($availableClasses ?? [] as $kls)
+                        <option value="{{ $kls }}" {{ ($kelas ?? '') === $kls ? 'selected' : '' }}>{{ $kls }}</option>
+                    @endforeach
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer">
+                        FILTER
+                    </button>
+                    @if(request()->anyFilled(['search', 'konsentrasi_keahlian_id', 'kelas']))
+                        <a href="{{ route('pokja.evaluasi.index') }}" class="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold rounded-xl transition-colors flex items-center">
+                            Reset
+                        </a>
+                    @endif
+                </div>
             </form>
             <a href="{{ route('pokja.evaluasi.export_pdf', request()->query()) }}"
                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors shrink-0">

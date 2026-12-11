@@ -174,12 +174,14 @@ class RekapKehadiranController extends Controller
         $data = $this->buildRekapData($request, $earlyWarningService);
         $kopData = PdfKopService::getKopData();
 
-        $pdf = Pdf::loadView('kaprog.rekap-kehadiran.export-pdf', array_merge($data, $kopData, [
+        $payload = array_merge($data, $kopData, [
             'rows' => $data['allRows'],
-        ]))->setPaper('a4', 'landscape');
-
+        ]);
         $programSlug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $data['program']?->kode ?? 'jurusan'));
         $fileName = sprintf('rekap-kehadiran-%s-%04d-%02d.pdf', $programSlug, $data['year'], $data['month']);
+        unset($data);
+
+        $pdf = PdfKopService::renderPdf('kaprog.rekap-kehadiran.export-pdf', $payload, 'a4', 'landscape');
 
         return $pdf->download($fileName);
     }

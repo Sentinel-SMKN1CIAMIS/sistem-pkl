@@ -254,16 +254,19 @@ class MonitoringSiswaController extends Controller
             ->keyBy('siswa_id');
 
         $kopData = PdfKopService::getKopData();
-        $pdf = Pdf::loadView('kaprog.monitoring-siswa.export-pdf', array_merge($kopData, compact(
+        $payload = array_merge($kopData, compact(
             'program',
             'students',
             'todayAbsensiBySiswa',
             'warningsBySiswa',
             'selectedKelas',
             'riskFilter'
-        )))->setPaper('a4', 'landscape');
-
+        ));
         $slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $program?->kode ?? 'jurusan'));
+        unset($students, $todayAbsensiBySiswa, $warningsBySiswa, $allActiveInProgram, $warningEval);
+
+        $pdf = PdfKopService::renderPdf('kaprog.monitoring-siswa.export-pdf', $payload, 'a4', 'landscape');
+
         return $pdf->download("rekap-monitoring-siswa-{$slug}-" . now()->format('Y-m-d') . '.pdf');
     }
 }

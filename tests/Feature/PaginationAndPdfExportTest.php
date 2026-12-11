@@ -135,11 +135,6 @@ class PaginationAndPdfExportTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        $this->actingAs($ctx['pokja'])
-            ->get(route('pokja.evaluasi.export_pdf'))
-            ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
-
         $siswaUser = User::factory()->create(['role' => 'siswa']);
         $siswa = Siswa::create([
             'user_id' => $siswaUser->id,
@@ -154,6 +149,27 @@ class PaginationAndPdfExportTest extends TestCase
             'pembimbing_dudi_id' => $ctx['dudiMentor']->id,
             'status_pkl' => 'sedang_pkl',
         ]);
+
+        $this->actingAs($ctx['pokja'])
+            ->get(route('pokja.evaluasi.export_pdf'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($ctx['pokja'])
+            ->get(route('pokja.evaluasi.index', [
+                'konsentrasi_keahlian_id' => $ctx['konsentrasi']->id,
+                'kelas' => '12KLN1',
+            ]))
+            ->assertOk()
+            ->assertSee($siswa->nama_lengkap);
+
+        $this->actingAs($ctx['pokja'])
+            ->get(route('pokja.evaluasi.export_pdf', [
+                'konsentrasi_keahlian_id' => $ctx['konsentrasi']->id,
+                'kelas' => '12KLN1',
+            ]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs($ctx['pokja'])
             ->get(route('pokja.evaluasi.index'))

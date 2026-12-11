@@ -53,8 +53,7 @@ class JurnalExportController extends Controller
             ->orderBy('tanggal', 'asc')
             ->get();
 
-        $pdf = Pdf::loadView('siswa.jurnal.export', compact('siswa', 'jurnals'))
-                  ->setPaper('a4', 'portrait');
+        $pdf = \App\Services\PdfKopService::renderPdf('siswa.jurnal.export', $payload = compact('siswa', 'jurnals'), 'a4', 'portrait');
 
         return $pdf->download('Jurnal-PKL-' . $siswa->nis . '.pdf');
     }
@@ -74,8 +73,7 @@ class JurnalExportController extends Controller
             ->get()
             ->groupBy('cp_id');
 
-        $pdf = Pdf::loadView('siswa.jurnal.portofolio_pdf', compact('siswa', 'jurnalsByTp'))
-                  ->setPaper('a4', 'portrait');
+        $pdf = \App\Services\PdfKopService::renderPdf('siswa.jurnal.portofolio_pdf', $payload = compact('siswa', 'jurnalsByTp'), 'a4', 'portrait');
 
         return $pdf->download('Portofolio-PKL-' . $siswa->nis . '.pdf');
     }
