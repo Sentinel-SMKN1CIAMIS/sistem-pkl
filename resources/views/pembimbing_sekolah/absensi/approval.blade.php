@@ -118,7 +118,7 @@
                                     {{ $historyConf['label'] ?? $history->approval_status }}
                                 </span>
                             </div>
-                            <p class="text-xs text-slate-600 dark:text-slate-400">{{ \Carbon\Carbon::parse($history->tanggal)->format('d M Y') }}</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">{{ \Carbon\Carbon::parse($history->tanggal)->translatedFormat('d M Y') }}</p>
                             @if($history->status)
                                 <p class="text-xs text-slate-500 dark:text-slate-500 mt-1 italic">{{ ucfirst($history->status) }}</p>
                             @endif

@@ -106,7 +106,7 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                        {{ $group->created_at->format('d M Y') }}
+                                        {{ $group->created_at->translatedFormat('d M Y') }}
                                     </td>
                                     <td class="px-6 py-4 text-right whitespace-nowrap">
                                         <div x-data="{ open: false }" class="relative flex justify-end" x-on:click.away="open = false">

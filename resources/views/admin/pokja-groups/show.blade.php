@@ -52,11 +52,11 @@
                 </div>
                 <div>
                     <p class="text-xs uppercase font-bold text-slate-600 dark:text-slate-400">Dibuat</p>
-                    <p class="text-slate-900 dark:text-slate-100">{{ $group->created_at->format('d M Y H:i') }}</p>
+                    <p class="text-slate-900 dark:text-slate-100">{{ $group->created_at->translatedFormat('d M Y H:i') }}</p>
                 </div>
                 <div>
                     <p class="text-xs uppercase font-bold text-slate-600 dark:text-slate-400">Diubah</p>
-                    <p class="text-slate-900 dark:text-slate-100">{{ $group->updated_at->format('d M Y H:i') }}</p>
+                    <p class="text-slate-900 dark:text-slate-100">{{ $group->updated_at->translatedFormat('d M Y H:i') }}</p>
                 </div>
             </div>
         </div>

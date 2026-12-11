@@ -37,7 +37,7 @@
             @endif
             <tr>
                 <td>Tanggal Cetak</td>
-                <td>: {{ now()->format('d F Y H:i') }}</td>
+                <td>: {{ now()->translatedFormat('d F Y H:i') }}</td>
             </tr>
         </table>
     </div>
@@ -84,7 +84,7 @@
     </table>
 
     <div class="footer">
-        <p>Ciamis, {{ now()->format('d F Y') }}</p>
+        <p>Ciamis, {{ now()->translatedFormat('d F Y') }}</p>
         <strong>{{ $teacher->nama_lengkap }}</strong><br>
         <span>NIP. {{ $teacher->nip ?? '.........................' }}</span>
     </div>

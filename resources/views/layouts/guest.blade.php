@@ -292,5 +292,6 @@
     @endif
 
     @include('components.pwa-prompt')
+    @include('layouts.partials.custom-calendar')
 </body>
 </html>

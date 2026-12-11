@@ -208,7 +208,7 @@
                     @endif
                     <div class="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl">
                         <i data-lucide="calendar" class="w-4 h-4 text-slate-400 mt-0.5"></i>
-                        <div><span class="text-slate-400 text-xs block">Diajukan pada</span><span class="text-slate-700 dark:text-slate-200">{{ $pengajuan->created_at->format('d M Y, H:i') }}</span></div>
+                        <div><span class="text-slate-400 text-xs block">Diajukan pada</span><span class="text-slate-700 dark:text-slate-200">{{ $pengajuan->created_at->translatedFormat('d M Y, H:i') }}</span></div>
                     </div>
                 </div>
 

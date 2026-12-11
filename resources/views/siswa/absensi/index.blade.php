@@ -323,7 +323,7 @@
                         <tbody class="divide-y divide-slate-700/50 text-sm">
                             @foreach($history as $row)
                                 <tr class="hover:bg-white dark:bg-slate-800/10 transition-colors">
-                                    <td class="px-6 py-4 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ \Carbon\Carbon::parse($row->tanggal)->format('d M Y') }}</td>
+                                    <td class="px-6 py-4 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">{{ \Carbon\Carbon::parse($row->tanggal)->translatedFormat('d M Y') }}</td>
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         @php
                                             $statusConfig = [

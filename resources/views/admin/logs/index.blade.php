@@ -110,7 +110,7 @@
                     @forelse($logs as $log)
                         <tr class="hover:bg-white dark:bg-slate-800/10 transition-colors group">
                             <td class="px-6 py-4 text-slate-700 dark:text-slate-300 font-mono text-xs whitespace-nowrap">
-                                {{ $log->created_at->format('d M Y, H:i:s') }}
+                                {{ $log->created_at->translatedFormat('d M Y, H:i:s') }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-2">
