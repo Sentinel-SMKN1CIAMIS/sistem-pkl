@@ -311,4 +311,25 @@ class JurnalRevisionAndPhotoTest extends TestCase
         $editRes->assertSee('URL.createObjectURL(file)', false);
         $editRes->assertDontSee('2 * 1024 * 1024', false);
     }
+
+    public function test_create_jurnal_displays_validation_errors_and_preserves_old_inputs(): void
+    {
+        $today = Carbon::today()->toDateString();
+
+        // Simulate missing kegiatan & kompetensi validation failure from form submit
+        $res = $this->actingAs($this->siswaUser)
+            ->from(route('siswa.jurnal.create'))
+            ->followingRedirects()
+            ->post(route('siswa.jurnal.store'), [
+                'tanggal' => $today,
+                'catatan' => 'Catatan tetap terjaga',
+                'kegiatan' => '',
+            ]);
+
+        $res->assertOk();
+        $res->assertSee('Gagal menyimpan jurnal, periksa isian berikut:', false);
+        $res->assertSee('Catatan tetap terjaga', false);
+        $res->assertSee('btn-submit-jurnal', false);
+        $res->assertSee('jurnal-client-error', false);
+    }
 }

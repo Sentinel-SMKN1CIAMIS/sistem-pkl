@@ -305,7 +305,7 @@ class JurnalController extends Controller
         $jurnal = Jurnal::create($data);
 
         // Notify Mentor Industri
-        if($siswa->pembimbing_dudi_id) {
+        if ($siswa->pembimbing_dudi_id && $siswa->pembimbingDudi?->user_id) {
             \App\Models\Notifikasi::create([
                 'from_user_id' => auth()->id(),
                 'to_user_id' => $siswa->pembimbingDudi->user_id,

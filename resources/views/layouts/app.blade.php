@@ -527,7 +527,12 @@
         });
 
         // Custom global override for standard window.alert
+        const _nativeAlert = window.alert.bind(window);
         window.alert = function(message) {
+            if (typeof Swal === 'undefined') {
+                _nativeAlert(message);
+                return;
+            }
             const isDark = document.documentElement.classList.contains('dark');
             Swal.fire({
                 title: 'Informasi',
@@ -548,6 +553,9 @@
 
         // Professional toast wrapper function
         window.showToast = function(message, type = 'success') {
+            if (typeof Swal === 'undefined') {
+                return;
+            }
             const isDark = document.documentElement.classList.contains('dark');
             const toast = Swal.mixin({
                 toast: true,

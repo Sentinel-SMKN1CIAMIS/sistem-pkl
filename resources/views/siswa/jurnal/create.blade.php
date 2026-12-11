@@ -9,21 +9,48 @@
     </div>
 
     <div class="max-w-4xl text-slate-700 dark:text-slate-300">
-        <div class="glass-card p-8">
-            <form action="{{ route('siswa.jurnal.store') }}" method="POST" id="jurnal-form" class="space-y-6">
+        @if(session('error'))
+            <div class="mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm flex items-start gap-3">
+                <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-red-500"></i>
+                <div>{{ session('error') }}</div>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm">
+                <p class="font-bold mb-1 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>
+                    Gagal menyimpan jurnal, periksa isian berikut:
+                </p>
+                <ul class="list-disc pl-5 space-y-0.5 text-xs">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div id="jurnal-client-error" class="hidden mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm flex items-start gap-3">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-red-500"></i>
+            <span id="jurnal-client-error-text" class="font-medium"></span>
+        </div>
+
+        <div class="glass-card p-6 sm:p-8">
+            <form action="{{ route('siswa.jurnal.store') }}" method="POST" id="jurnal-form" novalidate class="space-y-6">
                 @csrf
                 @php
                     $oldTpId = old('cp_id');
                     $oldKompetensi = $oldTpId ? \App\Models\Kompetensi::find($oldTpId) : null;
                     $oldElemen = $oldKompetensi ? $oldKompetensi->nama : '';
                     $oldCP = $oldKompetensi ? $oldKompetensi->cp : '';
+                    $oldFotoCropped = old('foto_cropped');
                 @endphp
                 <div id="jurnal-metadata" class="hidden"
                      data-kompetensis='@json($kompetensis)'
                      data-old-elemen="{{ $oldElemen }}"
                      data-old-cp="{{ $oldCP }}"
                      data-old-tpid="{{ $oldTpId }}"></div>
-                <input type="hidden" name="foto_cropped" id="foto-cropped-input">
+                <input type="hidden" name="foto_cropped" id="foto-cropped-input" value="{{ $oldFotoCropped }}">
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
@@ -160,6 +187,7 @@
                     <div class="md:col-span-2">
                         <label for="kegiatan" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Pekerjaan</label>
                         <input type="text" name="kegiatan" id="kegiatan" required
+                               value="{{ old('kegiatan') }}"
                                class="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-900/50 border border-slate-200/50 dark:border-slate-700/50 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-slate-200 transition-all font-mono"
                                placeholder="Sebutkan apa yang Anda kerjakan hari ini...">
                     </div>
@@ -169,7 +197,7 @@
                         <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Foto Bukti Kegiatan</label>
                         
                         {{-- Upload Area (shown when no photo is cropped yet) --}}
-                        <div id="foto-upload-area">
+                        <div id="foto-upload-area" class="{{ $oldFotoCropped ? 'hidden' : '' }}">
                             <label for="foto-raw" class="flex flex-col items-center justify-center w-full aspect-square border-2 border-slate-200 dark:border-slate-700 border-dashed rounded-xl cursor-pointer bg-slate-100 dark:bg-slate-900/20 hover:bg-slate-200 dark:hover:bg-slate-900/40 transition-all group">
                                 <div class="flex flex-col items-center justify-center">
                                     <div class="w-14 h-14 rounded-full bg-blue-500/10 flex items-center justify-center mb-3 group-hover:bg-blue-500/20 transition-colors">
@@ -183,9 +211,9 @@
                         </div>
 
                         {{-- Preview Area (shown after crop is saved) --}}
-                        <div id="foto-preview-area" class="hidden">
+                        <div id="foto-preview-area" class="{{ $oldFotoCropped ? '' : 'hidden' }}">
                             <div class="relative w-full aspect-square rounded-xl overflow-hidden border-2 border-blue-500/30 shadow-lg shadow-blue-500/10">
-                                <img id="foto-preview-img" src="" alt="Preview" class="w-full h-full object-cover">
+                                <img id="foto-preview-img" src="{{ $oldFotoCropped ?: '' }}" alt="Preview" class="w-full h-full object-cover">
                                 <button type="button" onclick="removeCroppedPhoto()" 
                                         class="absolute top-2 right-2 w-8 h-8 rounded-full bg-red-600/90 hover:bg-red-500 text-white flex items-center justify-center shadow-lg transition-all transform hover:scale-110">
                                     <i data-lucide="x" class="w-4 h-4"></i>
@@ -204,14 +232,14 @@
                         <label for="catatan" class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Catatan Detail / Kendala</label>
                         <textarea name="catatan" id="catatan" rows="4"
                                   class="w-full h-[calc(100%-2rem)] min-h-[200px] px-4 py-2.5 bg-slate-100 dark:bg-slate-900/50 border border-slate-200/50 dark:border-slate-700/50 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-800 dark:text-slate-200 transition-all resize-none"
-                                  placeholder="Ceritakan proses pengerjaan atau kendala yang dihadapi..."></textarea>
+                                  placeholder="Ceritakan proses pengerjaan atau kendala yang dihadapi...">{{ old('catatan') }}</textarea>
                     </div>
                 </div>
 
                 <div class="pt-4 flex justify-end">
-                    <button type="submit" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all transform hover:-translate-y-1 flex items-center gap-2">
+                    <button type="submit" id="btn-submit-jurnal" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all transform hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                         <i data-lucide="save" class="w-5 h-5"></i>
-                        Simpan Jurnal
+                        <span id="btn-submit-jurnal-text">Simpan Jurnal</span>
                     </button>
                 </div>
             </form>
@@ -726,13 +754,79 @@
                 }
             }
 
-            // Add form submit validation for hidden input
+            // Explicit client-side validation & loading state on submit (prevents silent browser blocks on hidden inputs)
             const form = document.getElementById('jurnal-form');
+            const submitBtn = document.getElementById('btn-submit-jurnal');
+            const submitBtnText = document.getElementById('btn-submit-jurnal-text');
+            const clientErrorBox = document.getElementById('jurnal-client-error');
+            const clientErrorText = document.getElementById('jurnal-client-error-text');
+
+            function showClientError(msg, targetEl) {
+                if (clientErrorBox && clientErrorText) {
+                    clientErrorText.textContent = msg;
+                    clientErrorBox.classList.remove('hidden');
+                }
+                if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                alert(msg);
+            }
+
             if (form) {
                 form.addEventListener('submit', function(e) {
-                    if (!hiddenTpId.value) {
+                    if (clientErrorBox) clientErrorBox.classList.add('hidden');
+
+                    const tglEl = document.getElementById('tanggal');
+                    const tglVal = tglEl ? tglEl.value : '';
+                    const minTgl = tglEl ? tglEl.getAttribute('min') : '';
+                    const maxTgl = tglEl ? tglEl.getAttribute('max') : '';
+
+                    if (!tglVal) {
                         e.preventDefault();
-                        alert('Silakan pilih Tujuan Pembelajaran (TP) terlebih dahulu.');
+                        showClientError('Silakan pilih Tanggal Kegiatan terlebih dahulu.', tglEl?.closest('.mas-cal-wrap') || tglEl);
+                        return;
+                    }
+                    if ((minTgl && tglVal < minTgl) || (maxTgl && tglVal > maxTgl)) {
+                        e.preventDefault();
+                        showClientError('Tanggal Kegiatan berada di luar batas yang diperbolehkan.', tglEl?.closest('.mas-cal-wrap') || tglEl);
+                        return;
+                    }
+                    if (!hiddenTpId.value && !hiddenKompetensiId.value) {
+                        e.preventDefault();
+                        showClientError('Silakan pilih Elemen Kompetensi, CP, dan Tujuan Pembelajaran (TP) terlebih dahulu.', document.getElementById('elemen_wrapper'));
+                        return;
+                    }
+                    const kegiatanEl = document.getElementById('kegiatan');
+                    if (kegiatanEl && !kegiatanEl.value.trim()) {
+                        e.preventDefault();
+                        showClientError('Silakan isi kolom Pekerjaan terlebih dahulu.', kegiatanEl);
+                        kegiatanEl.focus();
+                        return;
+                    }
+                    const alphaWrap = document.getElementById('alasan-alpha-container');
+                    const alphaEl = document.getElementById('alasan_alpha');
+                    if (alphaWrap && !alphaWrap.classList.contains('hidden') && alphaEl) {
+                        const alasanLen = alphaEl.value.trim().length;
+                        if (alasanLen < 10) {
+                            e.preventDefault();
+                            showClientError('Anda belum absen pada tanggal tersebut. Isi alasan minimal 10 karakter pada kolom Alasan Tidak Melakukan Absensi.', alphaEl);
+                            alphaEl.focus();
+                            return;
+                        }
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        if (submitBtnText) submitBtnText.textContent = 'Menyimpan Jurnal...';
+                    }
+                });
+
+                window.addEventListener('pageshow', () => {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        if (submitBtnText) submitBtnText.textContent = 'Simpan Jurnal';
                     }
                 });
             }

@@ -1113,9 +1113,17 @@
             openPopoverFor(ctrl);
         });
 
-        // Reflect invalid HTML5 validation state when form submits
-        input.addEventListener('invalid', () => {
+        // Reflect invalid HTML5 validation state visibly on the trigger instead of failing silently on a hidden input
+        input.addEventListener('invalid', (e) => {
+            e.preventDefault();
             trigger.style.borderColor = '#ef4444';
+            trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            trigger.focus();
+            if (typeof window.showToast === 'function') {
+                window.showToast(input.validationMessage || 'Silakan periksa kembali tanggal yang dipilih.', 'error');
+            } else {
+                alert(input.validationMessage || 'Silakan periksa kembali tanggal yang dipilih.');
+            }
         });
         input.addEventListener('change', () => {
             trigger.style.borderColor = '';

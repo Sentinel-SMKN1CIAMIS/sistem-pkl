@@ -27,8 +27,34 @@
             </div>
         @endif
 
-        <div class="glass-card p-8">
-            <form action="{{ route('siswa.jurnal.update', $jurnal) }}" method="POST" id="jurnal-form" class="space-y-6">
+        @if(session('error'))
+            <div class="mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm flex items-start gap-3">
+                <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-red-500"></i>
+                <div>{{ session('error') }}</div>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm">
+                <p class="font-bold mb-1 flex items-center gap-2">
+                    <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>
+                    Gagal menyimpan perubahan, periksa isian berikut:
+                </p>
+                <ul class="list-disc pl-5 space-y-0.5 text-xs">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <div id="jurnal-client-error" class="hidden mb-6 p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-sm flex items-start gap-3">
+            <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-red-500"></i>
+            <span id="jurnal-client-error-text" class="font-medium"></span>
+        </div>
+
+        <div class="glass-card p-6 sm:p-8">
+            <form action="{{ route('siswa.jurnal.update', $jurnal) }}" method="POST" id="jurnal-form" novalidate class="space-y-6">
                 @csrf
                 @method('PUT')
                 @php
@@ -229,9 +255,9 @@
                 </div>
 
                 <div class="pt-4 flex justify-end">
-                    <button type="submit" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all transform hover:-translate-y-1 flex items-center gap-2">
+                    <button type="submit" id="btn-submit-jurnal" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all transform hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
                         <i data-lucide="save" class="w-5 h-5"></i>
-                        Simpan Perubahan
+                        <span id="btn-submit-jurnal-text">Simpan Perubahan</span>
                     </button>
                 </div>
             </form>
@@ -839,6 +865,64 @@
                     checkAttendance(this.value);
                 });
                 checkAttendance(tanggalInput.value);
+            }
+
+            const form = document.getElementById('jurnal-form');
+            const submitBtn = document.getElementById('btn-submit-jurnal');
+            const submitBtnText = document.getElementById('btn-submit-jurnal-text');
+            const clientErrorBox = document.getElementById('jurnal-client-error');
+            const clientErrorText = document.getElementById('jurnal-client-error-text');
+
+            function showClientError(msg, targetEl) {
+                if (clientErrorBox && clientErrorText) {
+                    clientErrorText.textContent = msg;
+                    clientErrorBox.classList.remove('hidden');
+                }
+                if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                alert(msg);
+            }
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (clientErrorBox) clientErrorBox.classList.add('hidden');
+
+                    if (!hiddenTpId.value && !hiddenKompetensiId.value) {
+                        e.preventDefault();
+                        showClientError('Silakan pilih Elemen Kompetensi, CP, dan Tujuan Pembelajaran (TP) terlebih dahulu.', document.getElementById('elemen_wrapper'));
+                        return;
+                    }
+                    const kegiatanEl = document.getElementById('kegiatan');
+                    if (kegiatanEl && !kegiatanEl.value.trim()) {
+                        e.preventDefault();
+                        showClientError('Silakan isi kolom Pekerjaan terlebih dahulu.', kegiatanEl);
+                        kegiatanEl.focus();
+                        return;
+                    }
+                    if (alphaContainer && !alphaContainer.classList.contains('hidden') && alphaTextarea) {
+                        if (alphaTextarea.value.trim().length < 10) {
+                            e.preventDefault();
+                            showClientError('Anda belum absen pada tanggal tersebut. Isi alasan minimal 10 karakter pada kolom Alasan Tidak Melakukan Absensi.', alphaTextarea);
+                            alphaTextarea.focus();
+                            return;
+                        }
+                    }
+
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        if (submitBtnText) submitBtnText.textContent = 'Menyimpan Perubahan...';
+                    }
+                });
+
+                window.addEventListener('pageshow', () => {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        if (submitBtnText) submitBtnText.textContent = 'Simpan Perubahan';
+                    }
+                });
             }
 
             // Re-initialize lucide icons for dynamically shown elements
