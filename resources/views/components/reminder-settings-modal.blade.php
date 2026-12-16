@@ -105,7 +105,7 @@
             </div>
 
             {{-- 4. Hari Libur Rutin DUDI --}}
-            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-3">
+            <div id="reminder-off-days-section" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-3 transition-shadow duration-300">
                 <div class="flex items-center justify-between">
                     <label class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 uppercase tracking-wider">
                         <i data-lucide="calendar-off" class="w-4 h-4 text-sky-500"></i>
@@ -187,12 +187,23 @@
         }
     }
 
-    function openReminderModal() {
+    function openReminderModal(focusSection = null) {
         const modal = document.getElementById('reminder-settings-modal');
         if (modal) {
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            if (focusSection === 'off-days') {
+                const section = document.getElementById('reminder-off-days-section');
+                if (section) {
+                    setTimeout(() => {
+                        section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        section.classList.add('ring-2', 'ring-sky-500');
+                        setTimeout(() => section.classList.remove('ring-2', 'ring-sky-500'), 1800);
+                    }, 80);
+                }
+            }
         }
     }
 
@@ -253,7 +264,8 @@
 
             setTimeout(() => {
                 closeReminderModal(false);
-                if (window.location.pathname.includes('/siswa/profile')) {
+                const path = window.location.pathname;
+                if (path.includes('/siswa/profile') || path.includes('/siswa/absensi') || path.includes('/siswa/jurnal')) {
                     window.location.reload();
                 }
             }, 800);

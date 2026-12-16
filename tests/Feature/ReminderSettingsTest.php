@@ -172,7 +172,8 @@ class ReminderSettingsTest extends TestCase
     {
         $response = $this->actingAs($this->userA)->get(route('siswa.profile.index'));
         $response->assertStatus(200);
-        $response->assertSee('Buka Pengaturan Alarm', false);
+        $response->assertSee('Atur Alarm &amp; Hari Libur', false);
+        $response->assertSee('Ubah Jadwal Libur', false);
         $response->assertSee('07:00 WIB', false);
     }
 

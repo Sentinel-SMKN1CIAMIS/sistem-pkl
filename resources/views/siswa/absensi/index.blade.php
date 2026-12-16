@@ -234,6 +234,26 @@
                 @endif
             </div>
 
+            <!-- Jadwal Libur Rutin DUDI Shortcut -->
+            <div class="glass-card p-4 sm:p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Jadwal Libur Rutin DUDI</span>
+                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                            <i data-lucide="calendar-off" class="w-4 h-4 text-sky-500"></i>
+                            {{ auth()->user()->siswa?->hari_libur_rutin_label ?? 'Sabtu, Minggu' }}
+                        </p>
+                    </div>
+                    <button type="button" onclick="openReminderModal('off-days')"
+                            class="px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition-colors shrink-0 cursor-pointer">
+                        Ubah Jadwal Libur
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                    Jika libur DUDI berubah-ubah (shift rolling), ubah ke <strong>Shift Rolling / Tidak Tetap</strong> lalu pilih status <strong>Libur</strong> saat hari libur agar tidak dianggap alpa.
+                </p>
+            </div>
+
             <!-- T5.3: Absence Request Form -->
             @if(!$absensiToday)
             <div class="glass-card p-6">

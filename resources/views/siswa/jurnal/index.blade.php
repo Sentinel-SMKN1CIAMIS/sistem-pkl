@@ -176,6 +176,18 @@
                 <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-sky-200 border border-sky-400"></div> Libur Rutin</div>
                 <div class="flex items-center gap-1.5 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-400"><div class="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600"></div> Akan datang</div>
             </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-700/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                    <i data-lucide="calendar-off" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
+                    <span>Jadwal Libur Rutin DUDI: <strong class="text-slate-800 dark:text-slate-200">{{ auth()->user()->siswa?->hari_libur_rutin_label ?? 'Sabtu, Minggu' }}</strong></span>
+                </p>
+                <button type="button" onclick="openReminderModal('off-days')"
+                        class="px-3 py-1.5 text-xs font-bold rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition-colors w-fit cursor-pointer flex items-center gap-1.5">
+                    <i data-lucide="calendar-cog" class="w-3.5 h-3.5"></i>
+                    Ubah Jadwal Libur
+                </button>
+            </div>
         </div>
 
         <!-- Jurnal Details Area -->

@@ -245,7 +245,7 @@
                             <button type="button" onclick="openReminderModal()" 
                                     class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 flex items-center gap-1.5 transition-all w-fit cursor-pointer">
                                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                                Buka Pengaturan Alarm
+                                Atur Alarm &amp; Hari Libur
                             </button>
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -271,7 +271,7 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-700/40 flex items-center justify-between gap-3">
+                        <div class="mt-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Hari Libur Rutin DUDI</span>
                                 <span class="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
@@ -279,7 +279,11 @@
                                     {{ $siswa->hari_libur_rutin_label }}
                                 </span>
                             </div>
-                            <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">Otomatis ditandai di kalender &amp; bebas notif pagi</span>
+                            <button type="button" onclick="openReminderModal('off-days')"
+                                    class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 flex items-center gap-1.5 transition-colors w-fit cursor-pointer shrink-0">
+                                <i data-lucide="calendar-cog" class="w-3.5 h-3.5"></i>
+                                Ubah Jadwal Libur
+                            </button>
                         </div>
                     </div>
 

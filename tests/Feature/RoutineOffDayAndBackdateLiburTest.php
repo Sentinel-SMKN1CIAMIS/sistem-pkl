@@ -141,6 +141,7 @@ class RoutineOffDayAndBackdateLiburTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Libur Rutin DUDI', false);
+        $response->assertSee("openReminderModal('off-days')", false);
         $response->assertDontSee('Anda belum melakukan absensi hari ini.', false);
     }
 
