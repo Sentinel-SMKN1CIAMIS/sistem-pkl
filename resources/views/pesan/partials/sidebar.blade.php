@@ -58,10 +58,10 @@
     <div class="px-4 pt-4 pb-3 border-b border-slate-200 dark:border-slate-700 space-y-3">
         <div class="flex items-center justify-between">
             <h2 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Percakapan</h2>
-            @if(in_array(auth()->user()->role, ['pembimbing_sekolah', 'pembimbing_dudi', 'pokja', 'super_admin']))
+            @if(in_array(auth()->user()->activeWorkspace(), ['pembimbing_sekolah', 'pembimbing_dudi', 'pokja', 'super_admin'], true))
                 <button type="button" onclick="document.getElementById('broadcastModal').classList.remove('hidden')"
                         class="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20 transition-colors cursor-pointer"
-                        title="Broadcast ke semua kontak">
+                        title="{{ in_array(auth()->user()->activeWorkspace(), ['pokja', 'super_admin'], true) ? 'Broadcast ke semua pengguna aktif' : 'Broadcast ke siswa bimbingan' }}">
                     <i data-lucide="megaphone" class="w-4 h-4"></i>
                 </button>
             @endif

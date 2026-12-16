@@ -49,28 +49,8 @@ class PesanController extends Controller
             }
         }
 
-        // 2. If has pembimbingSekolah profile
-        if ($user->pembimbingSekolah) {
-            $guru = $user->pembimbingSekolah;
-            $students = \App\Models\Siswa::with('user')
-                ->where('pembimbing_sekolah_id', $guru->id)
-                ->orWhere('pembimbing_sekolah_umum_id', $guru->id)
-                ->get()
-                ->pluck('user')
-                ->filter();
-            $kontak = $kontak->merge($students);
-        }
-
-        // 3. If has pembimbingDudi profile
-        if ($user->pembimbingDudi) {
-            $mentor = $user->pembimbingDudi;
-            $students = \App\Models\Siswa::with('user')
-                ->where('dudi_id' . '', $mentor->dudi_id)
-                ->get()
-                ->pluck('user' . '')
-                ->filter();
-            $kontak = $kontak->merge($students);
-        }
+        // 2 & 3. Siswa bimbingan Pembimbing Sekolah / Pembimbing DUDI
+        $kontak = $kontak->merge($this->getMentoredStudentUsers($user));
 
         // 4. Super admin and Pokja
         if (in_array($role, ['pokja', 'super_admin'])) {
@@ -356,42 +336,118 @@ class PesanController extends Controller
     }
 
     /**
-     * Broadcast pesan ke semua kontak.
+     * Ambil daftar akun siswa aktif yang dibimbing oleh Pembimbing Sekolah atau Pembimbing DUDI.
+     */
+    private function getMentoredStudentUsers(User $user): \Illuminate\Support\Collection
+    {
+        $students = collect();
+
+        if ($user->pembimbingSekolah) {
+            $guru = $user->pembimbingSekolah;
+            $schoolStudents = \App\Models\Siswa::with('user')
+                ->where(function ($q) use ($guru) {
+                    $q->where('pembimbing_sekolah_id', $guru->id)
+                      ->orWhere('pembimbing_sekolah_umum_id', $guru->id);
+                })
+                ->get()
+                ->pluck('user')
+                ->filter(fn ($u) => $u && $u->role === 'siswa' && $u->is_active && $u->id !== $user->id);
+            $students = $students->merge($schoolStudents);
+        }
+
+        if ($user->pembimbingDudi) {
+            $mentor = $user->pembimbingDudi;
+            $dudiStudents = \App\Models\Siswa::with('user')
+                ->where('dudi_id', $mentor->dudi_id)
+                ->get()
+                ->pluck('user')
+                ->filter(fn ($u) => $u && $u->role === 'siswa' && $u->is_active && $u->id !== $user->id);
+            $students = $students->merge($dudiStudents);
+        }
+
+        return $students->unique('id')->values();
+    }
+
+    /**
+     * Tentukan penerima broadcast sesuai role & workspace aktif (guru/DUDI hanya ke siswa bimbingan).
+     */
+    private function getBroadcastRecipients(User $user): \Illuminate\Support\Collection
+    {
+        if (in_array($user->activeWorkspace(), ['pokja', 'super_admin'], true)) {
+            return User::where('id', '!=', $user->id)
+                ->where('is_active', true)
+                ->get()
+                ->unique('id')
+                ->values();
+        }
+
+        // Mentor (pembimbing sekolah / DUDI) hanya boleh broadcast ke siswa bimbingan, bukan riwayat chat admin/pokja
+        return $this->getMentoredStudentUsers($user);
+    }
+
+    /**
+     * Broadcast pesan ke target penerima yang sesuai role pengirim.
      */
     public function broadcast(Request $request, WebPushService $webPushService)
     {
-        $request->validate(['isi' => 'required|string|max:2000']);
-        $kontak = $this->getKontak();
-        $authId = Auth::id();
-        $recipientIds = [];
-
-        foreach ($kontak as $k) {
-            if (!$k) continue;
-            Pesan::create([
-                'from_user_id' => $authId,
-                'to_user_id'   => $k->id,
-                'isi'          => $request->isi,
-                'is_broadcast' => true,
-            ]);
-
-            Notifikasi::create([
-                'from_user_id' => $authId,
-                'to_user_id'   => $k->id,
-                'judul'        => 'Pesan Broadcast Baru',
-                'pesan'        => Auth::user()->name . ': ' . \Illuminate\Support\Str::limit($request->isi, 50),
-                'tipe'         => 'pesan_broadcast',
-                'is_read'      => 0
-            ]);
-
-            $recipientIds[] = $k->id;
+        /** @var \App\Models\User $sender */
+        $sender = Auth::user();
+        if (!in_array($sender->role, ['pembimbing_sekolah', 'pembimbing_dudi', 'pokja', 'super_admin'], true)) {
+            abort(403, 'Anda tidak memiliki akses untuk mengirim broadcast.');
         }
 
-        // Kirim Web Push Notification langsung (sinkron per chunk 100 perangkat aktif) agar tidak tertahan queue
-        $pushDelivered = 0;
-        if (!empty($recipientIds)) {
+        $request->validate(['isi' => 'required|string|max:2000']);
+
+        $trimmedIsi = trim((string) $request->isi);
+        $authId = $sender->id;
+        $lock = \Illuminate\Support\Facades\Cache::lock('pesan_broadcast_' . $authId . '_' . md5($trimmedIsi), 15);
+
+        if (!$lock->get()) {
+            return back()->with('success', 'Pesan broadcast sedang diproses atau baru saja dikirim.');
+        }
+
+        try {
+            $recentDuplicate = Pesan::where('from_user_id', $authId)
+                ->where('is_broadcast', true)
+                ->where('isi', $trimmedIsi)
+                ->where('created_at', '>=', now()->subSeconds(15))
+                ->exists();
+
+            if ($recentDuplicate) {
+                return back()->with('success', 'Pesan broadcast yang sama baru saja dikirim.');
+            }
+
+            $recipients = $this->getBroadcastRecipients($sender);
+            if ($recipients->isEmpty()) {
+                return back()->with('error', 'Tidak ada penerima aktif yang terdaftar untuk menerima broadcast Anda.');
+            }
+
+            $recipientIds = [];
+            foreach ($recipients as $recipient) {
+                Pesan::create([
+                    'from_user_id' => $authId,
+                    'to_user_id'   => $recipient->id,
+                    'isi'          => $trimmedIsi,
+                    'is_broadcast' => true,
+                ]);
+
+                Notifikasi::create([
+                    'from_user_id' => $authId,
+                    'to_user_id'   => $recipient->id,
+                    'judul'        => 'Pesan Broadcast Baru',
+                    'pesan'        => $sender->name . ': ' . \Illuminate\Support\Str::limit($trimmedIsi, 50),
+                    'tipe'         => 'pesan_broadcast',
+                    'is_read'      => 0,
+                ]);
+
+                $recipientIds[] = $recipient->id;
+            }
+
+            // Kirim Web Push Notification langsung (sinkron per chunk 100 perangkat aktif) agar tidak tertahan queue
+            $pushDelivered = 0;
             $payload = [
-                'title' => 'Broadcast dari ' . Auth::user()->name,
-                'body'  => \Illuminate\Support\Str::limit($request->isi, 120),
+                'title' => 'Broadcast dari ' . $sender->name,
+                'body'  => \Illuminate\Support\Str::limit($trimmedIsi, 120),
                 'url'   => route('pesan.show', $authId),
                 'tag'   => 'pesan-broadcast-' . $authId . '-' . now()->timestamp,
             ];
@@ -401,9 +457,11 @@ class PesanController extends Controller
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Broadcast Pesan WebPush failed: ' . $e->getMessage());
             }
-        }
 
-        return back()->with('success', 'Pesan broadcast berhasil dikirim ke ' . $kontak->count() . ' kontak (Push HP terkirim ke ' . $pushDelivered . ' perangkat aktif).');
+            return back()->with('success', 'Pesan broadcast berhasil dikirim ke ' . $recipients->count() . ' penerima (Push HP terkirim ke ' . $pushDelivered . ' perangkat aktif).');
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
